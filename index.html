@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>ATHIKARI CHENCHAIAHGARI'S WEDDING INVITATION</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- GANESHA INTRO (plays once on initial load) -->
+  <div id="ganeshaIntro" class="ganesha-intro" aria-hidden="true">
+    <div class="gi-backdrop"></div>
+    <canvas id="ganeshaParticles" class="ganesha-particles" aria-hidden="true"></canvas>
+    <div class="gi-center">
+      <div class="gi-glow" aria-hidden="true"></div>
+      <!-- Use the provided artwork exactly as the source. -->
+      <img id="ganeshaImage" class="gi-img" src="BackgroundEraser_20260813_182420354.png" alt="Lord Ganesha" />
+      <!-- OM symbol and mantra removed per request; intro shows image only -->
+    </div>
+  </div>
+  <div id="opening" class="opening" role="dialog" aria-label="Wedding invitation opening">
+    <canvas id="particles" class="particles" aria-hidden="true"></canvas>
+
+    <div class="diya-glow" aria-hidden="true"></div>
+
+    <button id="monogram" class="monogram" aria-label="Enter invitation">
+      <div class="monogram-frame">
+        <span class="letter v">V</span>
+        <span class="heart">❤</span>
+        <span class="letter m">M</span>
+      </div>
+    </button>
+
+    <div class="opening-text">
+      <div class="line small" id="line1">ATHIKARI CHENCHAIAHGARI'S</div>
+      <div class="line large" id="line2">WEDDING INVITATION</div>
+      <div class="line subtitle" id="line3">TWO HEARTS &nbsp;•&nbsp; ONE BEAUTIFUL JOURNEY</div>
+    </div>
+
+    <button id="enterBtn" class="enter" aria-label="Click to enter">CLICK TO ENTER</button>
+  </div>
+
+  <main id="main" class="main" hidden>
+    <section id="family" class="section family fullpage" aria-label="Family invitation">
+      <div class="content">
+        <p class="pre">With the blessings of the Almighty<br>and our beloved elders…</p>
+        <h1 class="parents">Sri Athikari Chenchaiahgari Pullaiah<br>&amp;<br>Smt. Athikari Chenchaiahgari Rathnamma</h1>
+        <p class="invite">cordially invite you to celebrate the wedding of their beloved son</p>
+      </div>
+    </section>
+
+    <section id="groom" class="section groom fullpage" aria-label="Groom reveal">
+      <div class="groom-inner content">
+        <div class="photo-wrap">
+          <img id="groomImg" src="BackgroundEraser_20260730_205225898.png" alt="Groom - Venkata Prasad">
+          <div class="photo-label">Groom</div>
+        </div>
+        <div class="name">Venkata Prasad</div>
+        <div class="gold-line"></div>
+      </div>
+    </section>
+
+    <section id="bride" class="section bride fullpage" aria-label="Bride reveal">
+      <div class="bride-inner content">
+        <div class="photo-wrap">
+          <img id="brideImg" src="BackgroundEraser_20260730_205257611.png" alt="Bride - Meghana">
+          <div class="photo-label">Bride</div>
+        </div>
+        <div class="name">Meghana</div>
+        <div class="gold-line"></div>
+      </div>
+    </section>
+
+    <section id="couple" class="section couple fullpage" aria-label="Couple reveal">
+      <div class="content couple-content">
+        <div class="couple-photo-wrap">
+          <img id="coupleImg" src="BackgroundEraser_20260730_205332855.png" alt="Venkata Prasad and Meghana">
+          <div class="couple-placeholder"></div>
+        </div>
+        <div class="couple-names">Venkata Prasad ❤ Meghana</div>
+        <p class="tagline">Two hearts, one beautiful beginning.</p>
+      </div>
+    </section>
+    <!-- JOURNEY & EVENTS -->
+    <section id="journey" class="section journey fullpage" aria-label="The journey has begun">
+      <div class="content">
+        <div class="journey-title">THE JOURNEY HAS BEGUN</div>
+        <div class="engagement">
+          <div class="engage-title">Engagement</div>
+          <div class="engage-sub">💍 The beginning of forever.</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="celebrationsIntro" class="section celebrations fullpage" aria-label="Celebrations intro">
+      <div class="content">
+        <div class="intro-title">AND NOW,<br>THE CELEBRATIONS BEGIN</div>
+      </div>
+    </section>
+
+    <!-- Events list -->
+    <section id="event-haldi" class="section event fullpage" data-event="haldi" aria-label="Haldi">
+      <div class="event-card">
+        <div class="event-visual">
+          <img class="event-img" src="b3d4523a-6d30-48e7-9dd6-600e347a8dbe.png" alt="Haldi">
+          <div class="foil-wrapper" aria-hidden="true">
+            <div class="foil-bg"></div>
+            <canvas class="foil-canvas" aria-hidden="true"></canvas>
+            <div class="scratch-hint">Tap to reveal</div>
+          </div>
+        </div>
+        <div class="event-icon" aria-hidden="true">✺</div>
+        <h2 class="event-title">HALDI</h2>
+        <div class="event-date">29 AUGUST 2026 · 9:00 AM</div>
+        <div class="event-venue">Akula Street,<br>Siddavatam (M),<br>Kadapa District</div>
+        <div class="event-meta">At hometown</div>
+      </div>
+    </section>
+
+    <section id="event-mehendi" class="section event fullpage" data-event="mehendi" aria-label="Mehendi">
+      <div class="event-card">
+        <div class="event-visual">
+          <img class="event-img" src="d51b08b7-3eef-4940-9cc9-bbd2eccc3b86.png" alt="Mehendi">
+          <div class="foil-wrapper" aria-hidden="true">
+            <div class="foil-bg"></div>
+            <canvas class="foil-canvas" aria-hidden="true"></canvas>
+            <div class="scratch-hint">Tap to reveal</div>
+          </div>
+        </div>
+        <div class="event-icon" aria-hidden="true">✿</div>
+        <h2 class="event-title">MEHENDI</h2>
+        <div class="event-date">29 AUGUST 2026 · 4:00 PM</div>
+        <div class="event-venue">Akula Street,<br>Siddavatam (M),<br>Kadapa District</div>
+        <div class="event-meta">At hometown</div>
+      </div>
+    </section>
+
+    <section id="event-reception" class="section event fullpage" data-event="reception" aria-label="Reception">
+      <div class="event-card">
+        <div class="event-visual">
+          <img class="event-img" src="cc021fe5-d1c3-4a68-9d4c-bf3d1de3683f.png" alt="Reception">
+          <div class="foil-wrapper" aria-hidden="true">
+            <div class="foil-bg"></div>
+            <canvas class="foil-canvas" aria-hidden="true"></canvas>
+            <div class="scratch-hint">Tap to reveal</div>
+          </div>
+        </div>
+        <div class="event-icon" aria-hidden="true">✦</div>
+        <h2 class="event-title">RECEPTION</h2>
+        <div class="event-date">29 AUGUST 2026 · 7:00 PM</div>
+        <div class="event-venue">Sri Kanakadurga Kalyanamandapam<br>1 Madhavaram Vil.,<br>Siddavatam Mdl.,<br>Kadapa Dist.<br>PIN 516247</div>
+      </div>
+    </section>
+
+    <section id="event-wedding" class="section event fullpage" data-event="wedding" aria-label="Wedding">
+      <div class="event-card wedding-card">
+        <div class="event-visual">
+          <img class="event-img" src="9723956c-50be-41c3-a110-7581777119e4.png" alt="Wedding">
+          <div class="foil-wrapper" aria-hidden="true">
+            <div class="foil-bg"></div>
+            <canvas class="foil-canvas" aria-hidden="true"></canvas>
+            <div class="scratch-hint">Tap to reveal</div>
+          </div>
+        </div>
+        <div class="event-icon" aria-hidden="true">✤</div>
+        <h2 class="event-title">WEDDING</h2>
+        <div class="event-date">30 AUGUST 2026 · 9:45 AM – 10:55 AM</div>
+        <div class="event-venue">Sri Kanakadurga Kalyanamandapam<br>1 Madhavaram Vil.,<br>Siddavatam Mdl.,<br>Kadapa Dist.<br>PIN 516247</div>
+      </div>
+    </section>
+
+    <section id="bigDay" class="section bigday fullpage" aria-label="The big day is near">
+      <div class="content">
+        <div class="bigday-text">THE BIG DAY IS NEAR</div>
+      </div>
+    </section>
+
+    <!-- BIG DAY date reveal and Countdown -->
+    <section id="bigDayDate" class="section bigday-date fullpage" aria-label="Big day date">
+      <div class="content">
+        <div class="bigday-date-main">THE BIG DAY IS NEAR</div>
+        <div class="bigday-date-sub" id="bigDayDateValue">30 AUGUST 2026</div>
+      </div>
+    </section>
+
+    <section id="countdown" class="section countdown fullpage" aria-label="Counting down to forever">
+      <div class="countdown-inner content">
+        <div class="count-title">COUNTING DOWN TO FOREVER</div>
+        <div class="count-sub">Venkata Prasad ❤ Meghana</div>
+
+        <div class="count-grid" role="timer" aria-live="polite">
+          <div class="count-item">
+            <div class="count-num" id="days">--</div>
+            <div class="count-label">DAYS</div>
+          </div>
+          <div class="count-item">
+            <div class="count-num" id="hours">--</div>
+            <div class="count-label">HOURS</div>
+          </div>
+          <div class="count-item">
+            <div class="count-num" id="minutes">--</div>
+            <div class="count-label">MINUTES</div>
+          </div>
+          <div class="count-item">
+            <div class="count-num" id="seconds">--</div>
+            <div class="count-label">SECONDS</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Venue intro and details -->
+    <section id="venueIntro" class="section venue-intro fullpage" aria-label="Where two families become one">
+      <div class="content">
+        <div class="venue-phrase">WHERE TWO FAMILIES BECOME ONE</div>
+        <div class="venue-title">THE WEDDING VENUE</div>
+      </div>
+    </section>
+
+    <section id="venueDetails" class="section venue-details fullpage" aria-label="Venue details">
+      <div class="venue-wrap content">
+        <div class="venue-visual">
+          <img id="venueImg" src="40b7f22e-e35d-43d2-b97d-fd32bfb4ea78.png" alt="Wedding venue" />
+          <div class="venue-illustration" aria-hidden="true"></div>
+        </div>
+        <div class="venue-card">
+          <h3 class="venue-name">Sri Kanakadurga Kalyanamandapam</h3>
+          <p class="venue-address">1 Madhavaram Vil.,<br>Siddavatam Mdl.,<br>Kadapa Dist.<br>PIN 516247</p>
+          <div class="venue-time">30 AUGUST 2026 · 9:45 AM – 10:55 AM</div>
+          <a id="getDirections" class="directions" href="https://maps.app.goo.gl/CmqbqtHnbxRnHY1y6?g_st=ac" target="_blank" rel="noopener">📍 GET DIRECTIONS</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- PHOTO GALLERY INTRO -->
+    <section id="galleryIntro" class="section gallery-intro fullpage" aria-label="A glimpse of our journey">
+      <div class="content">
+        <div class="gallery-title">A GLIMPSE OF OUR JOURNEY</div>
+        <div class="gallery-sub">Moments to remember.<br>Memories to cherish.</div>
+        <div class="ornamental-divider" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <!-- PHOTO GALLERY (vertical cinematic gallery) -->
+    <section id="gallery" class="section gallery fullpage" aria-label="Photo gallery">
+      <div class="gallery-inner content">
+        <!-- Top cinematic viewer (styled) -->
+        <div id="finalViewer" class="gallery" aria-hidden="false">
+          <img class="photo" src="C:\\Athikari-Wedding\\file_0000000061ec8211b2cd4a7331cbbb3b.png" alt="Final photo viewer" />
+        </div>
+
+        <div class="vertical-gallery" id="verticalGallery">
+          <figure class="vg-item"><img src="C:\\Athikari-Wedding\\file_0000000061ec8211b2cd4a7331cbbb3b.png" alt="Gallery 1"><figcaption class="vg-caption">01</figcaption></figure>
+          <figure class="vg-item"><img src="C:\\Athikari-Wedding\\file_00000000377c8208a57b119bc93ee333.png" alt="Gallery 2"><figcaption class="vg-caption">02</figcaption></figure>
+          <figure class="vg-item"><img src="C:\\Athikari-Wedding\\file_00000000de50821197615ac956a410ac.png" alt="Gallery 3"><figcaption class="vg-caption">03</figcaption></figure>
+          <figure class="vg-item"><img src="C:\\Athikari-Wedding\\file_000000004f4882119c56bc2c637c48db.png" alt="Gallery 4"><figcaption class="vg-caption">04</figcaption></figure>
+          <figure class="vg-item"><img src="C:\\Athikari-Wedding\\file_000000007c04820886831d5367f6e8bc.png" alt="Gallery 5"><figcaption class="vg-caption">05</figcaption></figure>
+          <figure class="vg-item"><img src="C:\\Athikari-Wedding\\file_00000000ae188208b19b3fc533494365.png" alt="Gallery 6"><figcaption class="vg-caption">06</figcaption></figure>
+          <figure class="vg-item"><img src="C:\\Athikari-Wedding\\file_0000000063808208bdd4e40be1bccb48.png" alt="Gallery 7"><figcaption class="vg-caption">07</figcaption></figure>
+          <figure class="vg-item"><img src="C:\\Athikari-Wedding\\file_00000000252c8211b7fd028ed1e43587.png" alt="Gallery 8"><figcaption class="vg-caption">08</figcaption></figure>
+          <figure class="vg-item"><img src="C:\\Athikari-Wedding\\file_00000000377c8208a57b119bc93ee333.png" alt="Gallery 9"><figcaption class="vg-caption">09</figcaption></figure>
+          <figure class="vg-item"><img src="C:\\Athikari-Wedding\\file_00000000ec2c8208ab1592d21a5cd220.png" alt="Gallery 10"><figcaption class="vg-caption">10</figcaption></figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- FINAL EMOTIONAL CLOSING -->
+    <section id="finalMessage" class="section final-section fullpage" aria-label="Final message" hidden>
+      <div class="final-inner content">
+        <div class="final-phrase lead">AND THE BEST MOMENTS<br>ARE YET TO COME…</div>
+
+        <div class="final-pair">
+          <div class="final-line">TWO HEARTS</div>
+          <div class="final-line subtitle">ONE BEAUTIFUL BEGINNING</div>
+
+          <div class="names">
+            <div class="groom">Venkata Prasad</div>
+            <div class="heart">♥</div>
+            <div class="bride">Meghana</div>
+          </div>
+
+          <div class="blessing">With the blessings of our families</div>
+
+          <div class="parents-block">
+            <div class="parents-col">
+              <div class="parents-title">Groom's Parents</div>
+              <div class="parent">Smt. Athikari Chenchaiahgari Rathnamma</div>
+              <div class="parent">Sri Athikari Chenchaiahgari Pullaiah</div>
+            </div>
+            <div class="parents-col">
+              <div class="parents-title">Bride's Parents</div>
+              <div class="parent">Smt. Koppula Sakunthala</div>
+              <div class="parent">Sri Koppula Nagesa Reddy</div>
+            </div>
+          </div>
+
+          <div class="invite-msg">
+            <div class="line">Your presence will make our celebration<br>even more special.</div>
+            <div class="line">We warmly invite you to celebrate<br>this beautiful beginning with us.</div>
+          </div>
+
+          <div class="final-when">
+            <div class="date">30 AUGUST 2026</div>
+            <div class="time">9:45 AM – 10:55 AM</div>
+            <div class="venue-name">Sri Kanakadurga Kalyanamandapam</div>
+            <div class="venue-address">1 Madhavaram Vil.,<br>Siddavatam Mdl.,<br>Kadapa Dist.<br>PIN 516247</div>
+          </div>
+
+          <div class="closing">With love,<br>Venkata Prasad &amp; Meghana</div>
+          <div class="closing-heart">♥</div>
+
+          <div class="ornamental-divider final-divider" aria-hidden="true"></div>
+        </div>
+      </div>
+    </section>
+
+    <div id="scrollIndicator" class="scroll-indicator" aria-hidden="true">SCROLL TO BEGIN THE JOURNEY <span class="arrow">↓</span></div>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>

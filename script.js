@@ -9,51 +9,228 @@
   // Respect reduced motion
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // Timed reveal sequence per spec
+  // 2. V&M OPENING SCREEN TIMED REVEAL SEQUENCE
   function startSequence(){
-    // 0-1s: particles start (already running)
-    setTimeout(()=> opening.classList.add('show-diya'), 1000);
-    // 2-3s: show monogram
-    setTimeout(()=> opening.classList.add('show-monogram'), 2200);
-    // 3-4s: show line1
-    setTimeout(()=> opening.classList.add('show-line1'), 3200);
-    // 4-5s: show line2
-    setTimeout(()=> opening.classList.add('show-line2'), 4200);
-    // 5+: pulse button
-    setTimeout(()=> opening.classList.add('pulse'), 5200);
+    if (!opening) return;
+    // 0ms: background & diya glow
+    requestAnimationFrame(() => opening.classList.add('show-diya'));
+    // 100ms: show V&M monogram
+    setTimeout(() => opening.classList.add('show-monogram'), 100);
+    // 240ms: show line1 ("ATHIKARI CHENCHAIAHGARI'S")
+    setTimeout(() => opening.classList.add('show-line1'), 240);
+    // 380ms: show line2 ("WEDDING INVITATION")
+    setTimeout(() => opening.classList.add('show-line2'), 380);
+    // 500ms: show line3 ("TWO HEARTS • ONE BEAUTIFUL JOURNEY")
+    setTimeout(() => opening.classList.add('show-line3'), 500);
+    // 600ms: pulse & activate "CLICK TO ENTER" button
+    setTimeout(() => {
+      opening.classList.add('show-enter', 'pulse');
+    }, 600);
   }
 
+  // 1. GANESHA OPENING ANIMATION (First divine visual seen on page open)
+  const ganeshaIntroEl = document.getElementById('ganeshaIntro');
+  let ganeshaFinished = false;
+
+  function playGaneshaIntro(){
+    if (!ganeshaIntroEl || reduceMotion) {
+      if (ganeshaIntroEl) {
+        try { ganeshaIntroEl.remove(); } catch(e) { ganeshaIntroEl.style.display = 'none'; }
+      }
+      startSequence();
+      return;
+    }
+
+    const img = document.getElementById('ganeshaImage');
+    const canvas = document.getElementById('ganeshaParticles');
+    const ctxG = canvas && canvas.getContext ? canvas.getContext('2d') : null;
+
+    // Size canvas to full viewport
+    function sizeCanvas(){
+      if (!canvas) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
+      canvas.style.width = window.innerWidth + 'px';
+      canvas.style.height = window.innerHeight + 'px';
+      if (ctxG) ctxG.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    sizeCanvas();
+    window.addEventListener('resize', sizeCanvas);
+
+    // Light gold dust particles
+    const isMobile = Math.min(window.innerWidth, window.innerHeight) < 700;
+    const pCount = isMobile ? 14 : 22;
+    const particlesIntro = [];
+    function rand(min, max){ return Math.random() * (max - min) + min; }
+
+    for (let i = 0; i < pCount; i++) {
+      particlesIntro.push({
+        x: rand(0, window.innerWidth),
+        y: rand(-window.innerHeight * 0.5, window.innerHeight),
+        vx: rand(-0.25, 0.25),
+        vy: rand(0.15, 0.65),
+        r: rand(1.2, 5.5),
+        alpha: rand(0.15, 0.85),
+        type: Math.random() < 0.15 ? 'petal' : 'dot'
+      });
+    }
+
+    let introRAF = null;
+    function renderIntro(){
+      if (!ctxG) return;
+      ctxG.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+      for (let p of particlesIntro) {
+        p.x += p.vx;
+        p.y += p.vy;
+        if (p.y > window.innerHeight + 30) {
+          p.y = rand(-60, -10);
+          p.x = rand(0, window.innerWidth);
+        }
+
+        // Avoid drawing directly inside Ganesha central area
+        let avoid = false;
+        if (img && img.getBoundingClientRect) {
+          const r = img.getBoundingClientRect();
+          const cx = r.left + r.width / 2;
+          const cy = r.top + r.height / 2;
+          const rad = Math.max(r.width, r.height) * 0.42;
+          const dx = p.x - cx;
+          const dy = p.y - cy;
+          if ((dx * dx + dy * dy) < rad * rad) avoid = true;
+        }
+        if (avoid) continue;
+
+        ctxG.globalAlpha = p.alpha;
+        if (p.type === 'dot') {
+          ctxG.fillStyle = 'rgba(201, 162, 74, 0.95)';
+          ctxG.beginPath();
+          ctxG.arc(p.x, p.y, p.r * 0.5, 0, Math.PI * 2);
+          ctxG.fill();
+        } else {
+          ctxG.fillStyle = 'rgba(255, 230, 170, 0.95)';
+          ctxG.beginPath();
+          ctxG.ellipse(p.x, p.y, p.r * 1.1, p.r * 0.6, Math.PI * 0.12, 0, Math.PI * 2);
+          ctxG.fill();
+        }
+      }
+      introRAF = requestAnimationFrame(renderIntro);
+    }
+
+    // Start particles immediately
+    if (ctxG) renderIntro();
+
+    function transitionToVM() {
+      if (ganeshaFinished) return;
+      ganeshaFinished = true;
+
+      // Start music on first opening transition if supported
+      if (window.__playBgWeddingSong) {
+        window.__playBgWeddingSong();
+      }
+
+      if (introRAF) cancelAnimationFrame(introRAF);
+      ganeshaIntroEl.classList.add('exit');
+
+      setTimeout(() => {
+        try {
+          if (ganeshaIntroEl && ganeshaIntroEl.parentNode) {
+            ganeshaIntroEl.parentNode.removeChild(ganeshaIntroEl);
+          }
+        } catch (e) {}
+        // Begin V&M opening sequence
+        startSequence();
+      }, 700);
+    }
+
+    // Allow user to tap/click Ganesha to proceed directly
+    ganeshaIntroEl.addEventListener('click', transitionToVM, { once: true });
+
+    // Step 2: Divine glow expand (400ms)
+    setTimeout(() => {
+      if (!ganeshaFinished) ganeshaIntroEl.classList.add('glow');
+    }, 400);
+
+    // Step 3: Reveal Ganesha artwork (700ms)
+    setTimeout(() => {
+      if (!ganeshaFinished) ganeshaIntroEl.classList.add('reveal');
+    }, 700);
+
+    // Step 4: Divine aura pulse (2100ms)
+    setTimeout(() => {
+      if (!ganeshaFinished) {
+        ganeshaIntroEl.classList.add('pulse-aura');
+        setTimeout(() => {
+          if (ganeshaIntroEl) ganeshaIntroEl.classList.remove('pulse-aura');
+        }, 800);
+      }
+    }, 2100);
+
+    // Step 5: Graceful finish & transition into V&M (~3300ms)
+    setTimeout(() => {
+      transitionToVM();
+    }, 3300);
+  }
+
+  // Play Ganesha intro first on page open
+  playGaneshaIntro();
+
   // Click to enter logic
+  let entered = false;
   function enterTransition(){
+    if (entered) return;
+    entered = true;
+
     // Trigger background wedding audio if paused
     if (window.__playBgWeddingSong) {
       window.__playBgWeddingSong();
     }
+
     // quick glow effect
-    opening.classList.add('entering');
+    if (opening) {
+      opening.classList.add('entering');
+    }
+
     // allow the fade and scale to complete, then hide opening and show main
     setTimeout(()=>{
-      opening.style.display = 'none';
-      main.hidden = false;
-      main.setAttribute('tabindex','-1');
-      main.focus();
-      // start invitation reveal sequence after entering
+      if (opening) opening.style.display = 'none';
+      if (main) {
+        main.hidden = false;
+        main.style.display = 'block';
+        main.setAttribute('tabindex','-1');
+        try { main.focus(); } catch(e){}
+      }
+      // Refresh scratch card canvases now that main is visible
+      if (window.__refreshScratchCanvases) {
+        window.__refreshScratchCanvases.forEach(fn => {
+          try { fn(); } catch(e){}
+        });
+      }
+      // start invitation reveal sequence and observers
       runInvitationSequence();
-    },900);
+      observeSections();
+    }, 500);
   }
 
-  monogram.addEventListener('click', enterTransition);
-  enterBtn.addEventListener('click', enterTransition);
+  if (monogram) monogram.addEventListener('click', enterTransition);
+  if (enterBtn) enterBtn.addEventListener('click', enterTransition);
+  if (opening) {
+    opening.addEventListener('click', () => {
+      enterTransition();
+    });
+  }
 
   // keyboard support
-  monogram.addEventListener('keydown', (e)=>{if(e.key==='Enter'||e.key===' ') {e.preventDefault(); enterTransition();}});
-  enterBtn.addEventListener('keydown', (e)=>{if(e.key==='Enter'||e.key===' ') {e.preventDefault(); enterTransition();}});
+  if (monogram) monogram.addEventListener('keydown', (e)=>{if(e.key==='Enter'||e.key===' ') {e.preventDefault(); enterTransition();}});
+  if (enterBtn) enterBtn.addEventListener('keydown', (e)=>{if(e.key==='Enter'||e.key===' ') {e.preventDefault(); enterTransition();}});
 
   // Particle system (subtle gold particles)
-  const ctx = particlesCanvas.getContext && particlesCanvas.getContext('2d');
+  const ctx = particlesCanvas && particlesCanvas.getContext ? particlesCanvas.getContext('2d') : null;
   let w, h, particles=[];
 
   function resize(){
+    if (!particlesCanvas || !opening) return;
     const dpr = window.devicePixelRatio || 1;
     w = particlesCanvas.width = Math.floor(opening.clientWidth * dpr);
     h = particlesCanvas.height = Math.floor(opening.clientHeight * dpr);
@@ -64,7 +241,7 @@
 
   function initParticles(){
     particles = [];
-    const count = Math.round((w*h) / 90000); // tune density
+    const count = Math.round((w*h) / 90000);
     for(let i=0;i<count;i++){
       particles.push({
         x: Math.random()*w,
@@ -107,118 +284,6 @@
   resize();
   if(!reduceMotion) render();
 
-  // Play Ganesha intro (then start the opening sequence). If reduced motion or intro not present, run startSequence immediately.
-  const ganeshaIntroEl = document.getElementById('ganeshaIntro');
-  // track via sessionStorage so intro runs once per session
-  let ganeshaPlayed = !!sessionStorage.getItem('ganeshaIntroPlayed');
-  function playGaneshaIntro(){
-    if(ganeshaPlayed){ startSequence(); return; }
-    ganeshaPlayed = true;
-    try{ sessionStorage.setItem('ganeshaIntroPlayed','1'); }catch(e){}
-    if(!ganeshaIntroEl || reduceMotion){ startSequence(); return; }
-
-    const img = document.getElementById('ganeshaImage');
-    const canvas = document.getElementById('ganeshaParticles');
-    const ctxG = canvas && canvas.getContext ? canvas.getContext('2d') : null;
-
-    // size canvas to viewport
-    function sizeCanvas(){ if(!canvas) return; const dpr = window.devicePixelRatio||1; canvas.width = Math.floor(window.innerWidth * dpr); canvas.height = Math.floor(window.innerHeight * dpr); canvas.style.width = window.innerWidth + 'px'; canvas.style.height = window.innerHeight + 'px'; if(ctxG) ctxG.setTransform(dpr,0,0,dpr,0,0); }
-    sizeCanvas(); window.addEventListener('resize', sizeCanvas);
-
-    // create light gold dust particles for intro
-    const isMobile = Math.min(window.innerWidth, window.innerHeight) < 700;
-    const pCount = isMobile ? 12 : 18;
-    const particlesIntro = [];
-    function rand(min,max){ return Math.random()*(max-min)+min; }
-    for(let i=0;i<pCount;i++){
-      particlesIntro.push({
-        x: rand(0, window.innerWidth),
-        y: rand(-window.innerHeight*0.6, window.innerHeight),
-        vx: rand(-0.25,0.25),
-        vy: rand(0.12,0.6),
-        r: rand(1,6),
-        alpha: rand(0.12,0.9),
-        type: Math.random()<0.12 ? 'petal' : 'dot'
-      });
-    }
-
-    let introRAF = null;
-    function renderIntro(){
-      if(!ctxG) return;
-      ctxG.clearRect(0,0,canvas.width,canvas.height);
-      // draw subtle vignette over maroon backdrop
-      for(let p of particlesIntro){
-        p.x += p.vx; p.y += p.vy;
-        if(p.y > window.innerHeight + 40) { p.y = rand(-80, -10); p.x = rand(0, window.innerWidth); }
-        // avoid drawing inside Ganesha central area
-        let avoid = false;
-        if(img && img.getBoundingClientRect){ const r = img.getBoundingClientRect(); const cx = r.left + r.width/2; const cy = r.top + r.height/2; const rad = Math.max(r.width, r.height) * 0.42; const dx = p.x - cx; const dy = p.y - cy; if((dx*dx + dy*dy) < rad*rad) avoid = true; }
-        if(avoid) continue;
-        ctxG.globalAlpha = p.alpha * 0.95;
-        if(p.type === 'dot'){
-          ctxG.fillStyle = 'rgba(201,162,74,0.95)'; ctxG.beginPath(); ctxG.arc(p.x, p.y, p.r*0.5,0,Math.PI*2); ctxG.fill();
-        } else {
-          ctxG.fillStyle = 'rgba(255,230,170,0.95)'; ctxG.beginPath(); ctxG.ellipse(p.x, p.y, p.r*1.1, p.r*0.6, Math.PI*0.12, 0, Math.PI*2); ctxG.fill();
-        }
-      }
-      introRAF = requestAnimationFrame(renderIntro);
-    }
-
-    // start particles immediately
-    if(ctxG) renderIntro();
-
-    // STEP 1: darkness (0 - 700ms) — particles visible, no text, no glow
-    // STEP 2: divine glow expand
-    setTimeout(()=>{ ganeshaIntroEl.classList.add('glow'); }, 700);
-
-    // STEP 3: reveal Ganesha image (start ~900ms)
-    const revealDelay = 900;
-    setTimeout(()=>{
-      ganeshaIntroEl.classList.add('reveal');
-    }, revealDelay);
-
-    // After image animates (approx 1900ms), do a single subtle aura pulse (no OM or text)
-    const imageAnim = 1900;
-    setTimeout(()=>{
-      // a subtle aura pulse shortly after reveal
-      ganeshaIntroEl.classList.add('pulse-aura');
-      setTimeout(()=> ganeshaIntroEl.classList.remove('pulse-aura'), 900);
-    }, revealDelay + imageAnim);
-
-    // HOLD for ~1.5s after text shown, then transition out
-    const holdAfterText = 1500;
-    setTimeout(()=>{
-      // begin exit fade
-      ganeshaIntroEl.classList.add('exit');
-      // gently move particles upward/outward before stopping
-      if(introRAF) cancelAnimationFrame(introRAF);
-      if(ctxG) {
-        // fade canvas out
-        canvas.style.transition = 'opacity 900ms ease'; canvas.style.opacity = '0';
-      }
-      // after fade, remove element and start main opening
-      setTimeout(()=>{
-        try{ if(ganeshaIntroEl && ganeshaIntroEl.parentNode) ganeshaIntroEl.parentNode.removeChild(ganeshaIntroEl); }catch(e){}
-        try{ if(canvas && canvas.parentNode) canvas.parentNode.removeChild(canvas); }catch(e){}
-        startSequence();
-      }, 920);
-    }, revealDelay + imageAnim + 260 + holdAfterText);
-
-    // safety fallback: on first pointerdown ensure sequence proceeds if something blocked
-    function onFirst(){
-      if (window.__playBgWeddingSong) {
-        window.__playBgWeddingSong();
-      }
-      if(!ganeshaPlayed) return;
-      try{ startSequence(); }catch(e){}
-      window.removeEventListener('pointerdown', onFirst);
-    }
-    window.addEventListener('pointerdown', onFirst, {once:true});
-  }
-
-  // start intro immediately
-  playGaneshaIntro();
-
   function normalizeAssetPath(src){
     if(!src) return '';
     const trimmed = src.trim();
@@ -253,6 +318,7 @@
       'file_00000000ae188208b19b3fc533494365.png',
       'file_0000000063808208bdd4e40be1bccb48.png',
       'file_00000000252c8211b7fd028ed1e43587.png',
+      'file_0000000091448208a1e39812878d30ef.png',
       'file_00000000ec2c8208ab1592d21a5cd220.png'
     ];
     const eventImgs = Array.from(document.querySelectorAll('.event-img')).map(i=> i.getAttribute('src') ).filter(Boolean);
@@ -296,7 +362,6 @@
     const groom = document.getElementById('groom');
     const bride = document.getElementById('bride');
     const couple = document.getElementById('couple');
-    const scrollIndicator = document.getElementById('scrollIndicator');
     const journey = document.getElementById('journey');
     const celebrationsIntro = document.getElementById('celebrationsIntro');
 
@@ -305,7 +370,6 @@
       groom.classList.add('visible');
       bride.classList.add('visible');
       couple.classList.add('visible');
-      scrollIndicator.classList.add('show');
       return;
     }
 
@@ -331,11 +395,6 @@
       couple.classList.add('visible');
     },9600);
 
-    // Show scroll indicator
-    setTimeout(()=>{
-      scrollIndicator.classList.add('show');
-    },11200);
-
     // After couple reveal, transition into Journey automatically (no forced scroll)
     setTimeout(()=>{
       if(journey){ journey.classList.add('visible'); }
@@ -353,7 +412,7 @@
   // IntersectionObserver for event reveal and timeline activation
   function observeSections(){
     const sections = document.querySelectorAll('.section');
-    const opts = {root:null,rootMargin:'0px',threshold:0.48};
+    const opts = {root: null, rootMargin: '0px 0px -40px 0px', threshold: 0.12};
     const timelineDots = [];
     const timelineEl = createTimeline();
 
@@ -450,88 +509,276 @@
     venueImg.addEventListener('load', ()=>{ if(venueImg.naturalWidth===0){ const wrap = venueImg.parentNode; if(wrap) wrap.classList.add('noimg'); }});
   }
 
-  /* ----------------------- GALLERY ----------------------- */
-  function initGallery(){
-    const gallery = document.getElementById('verticalGallery'); if(!gallery) return;
+  /* ----------------------- WEDDING PHOTO CAROUSEL ----------------------- */
+  function initWeddingCarousel() {
+    const track = document.getElementById('galleryTrack');
+    const viewport = document.getElementById('galleryViewport');
+    const prevBtn = document.getElementById('galleryPrevBtn');
+    const nextBtn = document.getElementById('galleryNextBtn');
+    const counterCur = document.getElementById('galleryCounterCur');
+    const dotsContainer = document.getElementById('galleryDots');
+    if (!track || !viewport) return;
 
-    // Build unique gallery: remove exact-path duplicates, then visual duplicates, then rebuild DOM.
-    (async function buildUniqueGallery(){
-      const origImgs = Array.from(gallery.querySelectorAll('img')).map(i=>i.getAttribute('src')).filter(Boolean);
-      const abs = origImgs.map(s=>{ try{ return new URL(s, document.baseURI).href; }catch(e){ return s; } });
+    const slides = Array.from(track.querySelectorAll('.carousel-slide'));
+    const totalSlides = slides.length;
+    if (totalSlides === 0) return;
 
-      const seen = new Set(); const uniques = [];
-      for(const h of abs){ if(!seen.has(h)){ seen.add(h); uniques.push(h); } else { console.warn('Removed exact duplicate path from gallery:', h); } }
+    let currentIndex = 0;
+    let isPointerDown = false;
+    let startX = 0;
+    let currentX = 0;
+    let dragOffset = 0;
+    let startTranslate = 0;
+    let dragStartTime = 0;
+    let hasMoved = false;
 
-      const canvas = document.createElement('canvas'); const ctx = canvas.getContext && canvas.getContext('2d');
-      const hashes = new Map(); const finalList = [];
-      canvas.width = 64; canvas.height = 64;
-      for(const href of uniques){
-        try{
-          const img = await new Promise((res, rej)=>{ const im = new Image(); im.crossOrigin='anonymous'; im.onload = ()=>res(im); im.onerror = ()=>rej(im); im.src = href; });
-          if(!ctx){ finalList.push(href); continue; }
-          ctx.clearRect(0,0,64,64);
-          ctx.drawImage(img,0,0,64,64);
-          const data = ctx.getImageData(0,0,64,64).data;
-          let s=0; for(let i=0;i<data.length;i+=4){ const r=data[i], g=data[i+1], b=data[i+2]; const lum = (0.2126*r + 0.7152*g + 0.0722*b)|0; s = (s + lum) & 0xFFFFFFFF; }
-          const h = s.toString(16);
-          if(hashes.has(h)){ console.warn('Removed visually duplicate image (matching hash):', href, 'matches', hashes.get(h)); continue; }
-          hashes.set(h, href); finalList.push(href);
-        }catch(e){ console.warn('Could not load image for visual dedupe, keeping path:', href); finalList.push(href); }
+    // Automatic slide timer management (every 2 seconds)
+    let autoSlideTimer = null;
+    const AUTO_SLIDE_INTERVAL = 2000;
+
+    function startAutoSlide() {
+      stopAutoSlide();
+      autoSlideTimer = setInterval(() => {
+        if (!isPointerDown && document.visibilityState !== 'hidden') {
+          nextSlide(false);
+        }
+      }, AUTO_SLIDE_INTERVAL);
+    }
+
+    function stopAutoSlide() {
+      if (autoSlideTimer !== null) {
+        clearInterval(autoSlideTimer);
+        autoSlideTimer = null;
+      }
+    }
+
+    function resetAutoSlide() {
+      startAutoSlide();
+    }
+
+    // Helper: calculate translateX to center slide at `index`
+    function getTranslateForIndex(index) {
+      if (!slides[index]) return 0;
+      const viewportWidth = viewport.clientWidth;
+      const slideEl = slides[index];
+      const slideWidth = slideEl.offsetWidth;
+      const slideLeft = slideEl.offsetLeft;
+      // Center slide's midpoint with viewport midpoint
+      const targetTranslate = (viewportWidth / 2) - (slideLeft + (slideWidth / 2));
+      return targetTranslate;
+    }
+
+    // Update track position and slide classes
+    function updateCarousel(instant = false) {
+      if (instant) {
+        track.classList.add('is-dragging');
+      } else {
+        track.classList.remove('is-dragging');
       }
 
-      gallery.innerHTML = '';
-      finalList.forEach((href, idx)=>{
-        const fig = document.createElement('figure'); fig.className = 'vg-item';
-        const im = document.createElement('img'); im.setAttribute('src', href); im.alt = `Gallery ${idx+1}`; im.addEventListener('error', ()=>console.error('VG IMAGE FAILED TO LOAD:', href));
-        const cap = document.createElement('figcaption'); cap.className = 'vg-caption'; cap.textContent = String(idx+1).padStart(2,'0');
-        fig.appendChild(im); fig.appendChild(cap); gallery.appendChild(fig);
+      const translate = getTranslateForIndex(currentIndex);
+      track.style.transform = `translate3d(${translate}px, 0px, 0px)`;
+
+      // Update slide states (active, adjacent, etc.)
+      slides.forEach((slide, idx) => {
+        slide.classList.remove('is-active', 'is-adjacent');
+        slide.setAttribute('aria-selected', idx === currentIndex ? 'true' : 'false');
+        if (idx === currentIndex) {
+          slide.classList.add('is-active');
+        } else if (idx === currentIndex - 1 || idx === currentIndex + 1) {
+          slide.classList.add('is-adjacent');
+        }
       });
 
-      const items = Array.from(gallery.querySelectorAll('.vg-item'));
-      items.forEach((it, idx)=>{ const img = it.querySelector('img'); if(img){ img.style.visibility = 'visible'; img.style.display = 'block'; } if(img && img.complete){ console.log('VG image complete on load:', idx+1, img.src, img.naturalWidth); } });
-      const obs = new IntersectionObserver((entries, observer)=>{ entries.forEach(en=>{ if(en.isIntersecting){ en.target.classList.add('reveal'); observer.unobserve(en.target); } }); }, {threshold:0.25});
-      items.forEach(it=> obs.observe(it));
+      // Update counter
+      if (counterCur) {
+        counterCur.textContent = String(currentIndex + 1).padStart(2, '0');
+      }
 
-      try{ const viewerPhoto = document.querySelector('#finalViewer .photo'); if(viewerPhoto && finalList.length>0){ viewerPhoto.src = finalList[0]; } }catch(e){}
-    })();
-  }
+      // Update dots
+      if (dotsContainer) {
+        const dots = dotsContainer.querySelectorAll('.dot');
+        dots.forEach((dot, idx) => {
+          if (idx === currentIndex) {
+            dot.classList.add('is-active');
+            dot.setAttribute('aria-selected', 'true');
+          } else {
+            dot.classList.remove('is-active');
+            dot.setAttribute('aria-selected', 'false');
+          }
+        });
+      }
+    }
 
-  // Initialize vertical gallery reveal (enhancement only)
-  (function setupVerticalGalleryReveal(){
-    const gallery = document.getElementById('verticalGallery'); if(!gallery) return;
-    const items = Array.from(gallery.querySelectorAll('.vg-item'));
-    // basic preload/logging
-    items.forEach((it, idx)=>{
-      const img = it.querySelector('img'); if(!img) return;
-      img.addEventListener('error', ()=>{ console.error('VG IMAGE FAILED TO LOAD:', img.src); });
-      // ensure images are visible by default (progressive enhancement)
-      img.style.visibility = img.style.visibility || 'visible'; img.style.display = img.style.display || 'block';
-      // preload log
-      if(img.complete){ console.log('VG image complete on load:', idx+1, img.src, img.naturalWidth); }
+    // Go to slide
+    function goToSlide(index, instant = false) {
+      if (index < 0) {
+        index = totalSlides - 1; // loop around to last image
+      } else if (index >= totalSlides) {
+        index = 0; // loop around to first image
+      }
+      currentIndex = index;
+      updateCarousel(instant);
+    }
+
+    function prevSlide(userInitiated = false) {
+      goToSlide(currentIndex - 1);
+      if (userInitiated) {
+        resetAutoSlide();
+      }
+    }
+
+    function nextSlide(userInitiated = false) {
+      goToSlide(currentIndex + 1);
+      if (userInitiated) {
+        resetAutoSlide();
+      }
+    }
+
+    // Button event listeners
+    if (prevBtn) {
+      prevBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        prevSlide(true);
+      });
+    }
+
+    if (nextBtn) {
+      nextBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        nextSlide(true);
+      });
+    }
+
+    // Dot click listeners
+    if (dotsContainer) {
+      dotsContainer.addEventListener('click', (e) => {
+        const dot = e.target.closest('.dot');
+        if (!dot) return;
+        const targetIdx = parseInt(dot.getAttribute('data-index'), 10);
+        if (!isNaN(targetIdx)) {
+          goToSlide(targetIdx);
+          resetAutoSlide();
+        }
+      });
+    }
+
+    // Keyboard navigation
+    viewport.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        prevSlide(true);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        nextSlide(true);
+      }
     });
 
-    const obs = new IntersectionObserver((entries, observer)=>{
-      entries.forEach(en=>{
-        if(en.isIntersecting){ en.target.classList.add('reveal'); observer.unobserve(en.target); }
-      });
-    }, {threshold: 0.25});
-    items.forEach(it=> obs.observe(it));
-  })();
+    // Touch & pointer gesture handling
+    function onPointerDown(e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      stopAutoSlide();
+      isPointerDown = true;
+      hasMoved = false;
+      startX = e.clientX;
+      currentX = e.clientX;
+      dragOffset = 0;
+      dragStartTime = performance.now();
+      startTranslate = getTranslateForIndex(currentIndex);
 
-  // Final viewer behavior (simple next + crossfade, no external libs)
-  (function setupFinalViewer(){
-    const viewer = document.getElementById('finalViewer'); if(!viewer) return;
-    const photo = viewer.querySelector('.photo');
-    // Use the first image from the vertical gallery as the static viewer image
-    const first = document.querySelector('#verticalGallery img');
-    if(first && first.src){
-      // preload and set
-      const t = new Image(); t.src = first.src; t.onload = ()=>{ photo.src = first.src; photo.classList.add('viewer-visible'); };
-      t.onerror = ()=>{ console.error('Final viewer preload failed for', first.src); };
-    } else {
-      photo.classList.add('viewer-visible');
+      viewport.classList.add('is-dragging');
+      track.classList.add('is-dragging');
+
+      try {
+        viewport.setPointerCapture(e.pointerId);
+      } catch (err) {}
     }
-  })();
+
+    function onPointerMove(e) {
+      if (!isPointerDown) return;
+      currentX = e.clientX;
+      dragOffset = currentX - startX;
+
+      if (Math.abs(dragOffset) > 6) {
+        hasMoved = true;
+      }
+
+      const liveTranslate = startTranslate + dragOffset;
+      track.style.transform = `translate3d(${liveTranslate}px, 0px, 0px)`;
+    }
+
+    function onPointerUp(e) {
+      if (!isPointerDown) return;
+      isPointerDown = false;
+      viewport.classList.remove('is-dragging');
+      track.classList.remove('is-dragging');
+
+      try {
+        viewport.releasePointerCapture(e.pointerId);
+      } catch (err) {}
+
+      const duration = performance.now() - dragStartTime;
+      const velocity = Math.abs(dragOffset) / Math.max(duration, 1);
+
+      // Swipe detection threshold
+      const threshold = 40;
+      if (dragOffset < -threshold || (dragOffset < -15 && velocity > 0.35)) {
+        nextSlide(true);
+      } else if (dragOffset > threshold || (dragOffset > 15 && velocity > 0.35)) {
+        prevSlide(true);
+      } else {
+        updateCarousel(false);
+        resetAutoSlide();
+      }
+    }
+
+    viewport.addEventListener('pointerdown', onPointerDown);
+    viewport.addEventListener('pointermove', onPointerMove);
+    viewport.addEventListener('pointerup', onPointerUp);
+    viewport.addEventListener('pointercancel', onPointerUp);
+
+    // Clicking a side slide directly scrolls to that slide
+    slides.forEach((slide, idx) => {
+      slide.addEventListener('click', () => {
+        if (hasMoved) return;
+        if (idx !== currentIndex) {
+          goToSlide(idx);
+          resetAutoSlide();
+        }
+      });
+    });
+
+    // Pause timer when document tab is hidden and resume when visible
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        stopAutoSlide();
+      } else {
+        startAutoSlide();
+      }
+    });
+
+    // Resize handling with debounce
+    let resizeTimer = null;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        updateCarousel(true);
+      }, 100);
+    });
+
+    // Initial position setup & start auto-slide
+    requestAnimationFrame(() => {
+      updateCarousel(true);
+      startAutoSlide();
+    });
+    window.addEventListener('load', () => {
+      updateCarousel(true);
+      startAutoSlide();
+    });
+  }
+
+  // Initialize wedding photo carousel
+  initWeddingCarousel();
 
   /* ----------------------- BACKGROUND MUSIC ----------------------- */
   (function setupBackgroundMusic(){
@@ -794,436 +1041,287 @@
     window.addEventListener('beforeunload', ()=>{ cancelAnimationFrame(gpRAF); clearTimeout(sweepTimer); });
   })();
 
-  /* ----------------------- AUTOMATIC RETURN TO TOP ----------------------- */
-  (function setupAutoReturnToTop(){
-    // Find the final section dynamically from the existing HTML structure
-    const finalSection = document.getElementById('finalMessage') ||
-                         document.querySelector('.final-section') ||
-                         document.querySelector('main > section:last-of-type') ||
-                         document.querySelector('section:last-of-type');
-    if (!finalSection) return;
 
-    let countdownTimer = null;
-    let isAtFinalSection = false;
-    let hasTriggeredForVisit = false;
-    let isScrollingToTop = false;
-    let scrollAnimId = null;
+  /* ----------------------- IN-PLACE EVENT SCRATCH CARDS ----------------------- */
+  function initEventScratchCards() {
+    const cardElements = document.querySelectorAll('.event-card');
+    if (!cardElements || !cardElements.length) return;
 
-    // Cubic ease in-out for silky smooth scroll experience
-    function easeInOutCubic(t) {
-      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-    }
+    cardElements.forEach(card => {
+      const visual = card.querySelector('.event-visual[data-scratch-card]');
+      if (!visual) return;
+      const canvas = visual.querySelector('.scratch-canvas');
+      const cover = visual.querySelector('.scratch-cover');
+      const textWrapper = visual.querySelector('.scratch-text-wrapper');
+      const img = visual.querySelector('.event-img');
+      if (!canvas || !cover || !img) return;
 
-    function cancelCountdown() {
-      if (countdownTimer !== null) {
-        clearTimeout(countdownTimer);
-        countdownTimer = null;
-      }
-      isAtFinalSection = false;
-      // If the visitor leaves the final section, reset the trigger state so returning starts a fresh countdown
-      if (!isScrollingToTop) {
-        hasTriggeredForVisit = false;
-      }
-    }
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      if (!ctx) return;
 
-    function startCountdown() {
-      // Do not trigger repeatedly if already scrolling, already triggered for current visit, or timer is active
-      if (isScrollingToTop || hasTriggeredForVisit || countdownTimer !== null) return;
-      isAtFinalSection = true;
+      let isScratching = false;
+      let lastX = 0;
+      let lastY = 0;
+      let isRevealed = false;
+      let moveCounter = 0;
+      let canvasInitialized = false;
 
-      // Wait exactly 4 seconds (4000ms) once final section is reached
-      countdownTimer = setTimeout(() => {
-        countdownTimer = null;
-        if (isAtFinalSection && !hasTriggeredForVisit && !isScrollingToTop) {
-          hasTriggeredForVisit = true;
-          smoothScrollToTop();
-        }
-      }, 4000);
-    }
+      // Draw rich burgundy/wine foil with antique gold shimmer and borders
+      function setupCanvas() {
+        if (isRevealed) return;
+        const rect = visual.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
 
-    function smoothScrollToTop() {
-      if (isScrollingToTop) return;
-      isScrollingToTop = true;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = rect.width;
+        const h = rect.height;
 
-      // Cancel any existing animation frame
-      if (scrollAnimId) {
-        cancelAnimationFrame(scrollAnimId);
-        scrollAnimId = null;
-      }
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+        canvas.style.width = w + 'px';
+        canvas.style.height = h + 'px';
 
-      const startY = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0;
-      if (startY <= 5) {
-        finishScrollToTop();
-        return;
-      }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.globalCompositeOperation = 'source-over';
 
-      // Smooth custom animation with easeInOutCubic for consistent, elegant speed across desktop and mobile
-      const duration = Math.min(2200, Math.max(1400, startY * 0.22));
-      const startTime = performance.now();
+        // Deep burgundy / wine metallic gradient
+        const grad = ctx.createLinearGradient(0, 0, w, h);
+        grad.addColorStop(0, '#3a0a0e');
+        grad.addColorStop(0.3, '#240407');
+        grad.addColorStop(0.7, '#1a0305');
+        grad.addColorStop(1, '#4a0e13');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
 
-      // Graceful user interruption handler (touch / wheel)
-      function onUserInterrupt() {
-        if (!isScrollingToTop) return;
-        cleanupScroll();
-        finishScrollToTop();
-      }
+        // Subtle antique gold inner border
+        ctx.strokeStyle = 'rgba(201, 162, 74, 0.45)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(10, 10, w - 20, h - 20);
 
-      const interruptEvents = ['wheel', 'touchmove', 'keydown'];
-      function attachInterrupts() {
-        interruptEvents.forEach(evt => window.addEventListener(evt, onUserInterrupt, { passive: true, once: true }));
-      }
-      function detachInterrupts() {
-        interruptEvents.forEach(evt => window.removeEventListener(evt, onUserInterrupt));
-      }
+        // Gold corner accent lines
+        const cornerLen = 14;
+        ctx.strokeStyle = 'rgba(243, 212, 137, 0.75)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        // Top-left
+        ctx.moveTo(10, 10 + cornerLen); ctx.lineTo(10, 10); ctx.lineTo(10 + cornerLen, 10);
+        // Top-right
+        ctx.moveTo(w - 10 - cornerLen, 10); ctx.lineTo(w - 10, 10); ctx.lineTo(w - 10, 10 + cornerLen);
+        // Bottom-left
+        ctx.moveTo(10, h - 10 - cornerLen); ctx.lineTo(10, h - 10); ctx.lineTo(10 + cornerLen, h - 10);
+        // Bottom-right
+        ctx.moveTo(w - 10 - cornerLen, h - 10); ctx.lineTo(w - 10, h - 10); ctx.lineTo(w - 10, h - 10 - cornerLen);
+        ctx.stroke();
 
-      function cleanupScroll() {
-        if (scrollAnimId) {
-          cancelAnimationFrame(scrollAnimId);
-          scrollAnimId = null;
-        }
-        detachInterrupts();
-      }
-
-      function finishScrollToTop() {
-        isScrollingToTop = false;
-        hasTriggeredForVisit = false;
-        isAtFinalSection = false;
-        try {
-          window.scrollTo(0, 0);
-          if (document.documentElement) document.documentElement.scrollTop = 0;
-          if (document.body) document.body.scrollTop = 0;
-        } catch (e) {}
-      }
-
-      attachInterrupts();
-
-      function step(now) {
-        const elapsed = now - startTime;
-        const progress = Math.min(1, elapsed / duration);
-        const ease = easeInOutCubic(progress);
-        const currentY = Math.round(startY * (1 - ease));
-
-        try {
-          window.scrollTo(0, currentY);
-          if (document.documentElement) document.documentElement.scrollTop = currentY;
-          if (document.body) document.body.scrollTop = currentY;
-        } catch (e) {
-          window.scrollTo(0, currentY);
+        // Subtle golden stardust specks across the surface
+        ctx.fillStyle = 'rgba(243, 212, 137, 0.18)';
+        for (let i = 0; i < 35; i++) {
+          const sx = (Math.sin(i * 99) * 0.5 + 0.5) * w;
+          const sy = (Math.cos(i * 33) * 0.5 + 0.5) * h;
+          const sr = (i % 3 === 0) ? 1.5 : 1;
+          ctx.beginPath();
+          ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+          ctx.fill();
         }
 
-        if (progress < 1 && currentY > 0) {
-          scrollAnimId = requestAnimationFrame(step);
-        } else {
-          cleanupScroll();
-          finishScrollToTop();
-        }
+        canvasInitialized = true;
       }
 
-      scrollAnimId = requestAnimationFrame(step);
-    }
+      // Feathered circular brush stroke (~35-55px diameter)
+      function scratchPoint(x, y) {
+        const rect = visual.getBoundingClientRect();
+        const brushRadius = Math.max(18, Math.min(26, rect.width * 0.065));
 
-    // Determine whether final section is currently being viewed
-    function checkFinalSectionVisibility() {
-      if (isScrollingToTop) return;
-
-      const rect = finalSection.getBoundingClientRect();
-      const winHeight = window.innerHeight || document.documentElement.clientHeight || 600;
-      const scrollY = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
-      const docHeight = Math.max(
-        document.body.scrollHeight,
-        document.documentElement.scrollHeight,
-        document.body.offsetHeight,
-        document.documentElement.offsetHeight
-      );
-
-      // Condition 1: Visitor has scrolled near the very bottom of the document
-      const isAtBottom = (scrollY + winHeight >= docHeight - 60);
-
-      // Condition 2: Final section occupies significant portion of the viewport
-      const isSectionInView = (rect.top <= winHeight * 0.65 && rect.bottom >= 60);
-
-      if (isAtBottom || isSectionInView) {
-        startCountdown();
-      } else if (rect.top > winHeight * 0.75 || rect.bottom < 0) {
-        cancelCountdown();
-      }
-    }
-
-    // 1. IntersectionObserver for high-performance viewport detection
-    if ('IntersectionObserver' in window) {
-      const observer = new IntersectionObserver((entries) => {
-        entries.forEach((entry) => {
-          if (isScrollingToTop) return;
-          if (entry.isIntersecting && entry.intersectionRatio >= 0.2) {
-            checkFinalSectionVisibility();
-          } else if (!entry.isIntersecting || entry.intersectionRatio < 0.05) {
-            const rect = finalSection.getBoundingClientRect();
-            const winHeight = window.innerHeight || 600;
-            if (rect.top > winHeight * 0.75 || rect.bottom < 0) {
-              cancelCountdown();
-            }
-          }
-        });
-      }, {
-        root: null,
-        threshold: [0, 0.1, 0.2, 0.4, 0.6, 0.8, 1.0]
-      });
-
-      observer.observe(finalSection);
-    }
-
-    // 2. Throttled scroll & resize listener to reliably catch all mobile and desktop viewports
-    let scrollRafId = null;
-    function onScrollOrResize() {
-      if (isScrollingToTop) return;
-      if (scrollRafId) return;
-
-      scrollRafId = requestAnimationFrame(() => {
-        scrollRafId = null;
-        checkFinalSectionVisibility();
-      });
-    }
-
-    window.addEventListener('scroll', onScrollOrResize, { passive: true });
-    window.addEventListener('resize', onScrollOrResize, { passive: true });
-  })();
-
-  /* ----------------------- EVENT CARD SCRATCH REVEAL ----------------------- */
-  (function initEventScratch(){
-    const cards = document.querySelectorAll('.event-card');
-    if(!cards || !cards.length) return;
-
-    // create modal container
-    const modal = document.createElement('div'); modal.className='event-modal'; modal.id='eventModal';
-    modal.innerHTML = `<div class="modal-inner">
-        <button class="modal-close" aria-label="Close">Close</button>
-        <div class="modal-hint">Scratch to Reveal ✨</div>
-        <img class="modal-img" src="" alt=""/>
-        <canvas class="modal-foil"></canvas>
-      </div>`;
-    document.body.appendChild(modal);
-
-    const modalInner = modal.querySelector('.modal-inner');
-    const modalImg = modal.querySelector('.modal-img');
-    const modalCanvas = modal.querySelector('.modal-foil');
-    const closeBtn = modal.querySelector('.modal-close');
-
-    let currentOpenCard = null;
-    function openModalFromCard(card){
-      const img = card.querySelector('.event-img'); if(!img) return;
-      const srcAttr = img.getAttribute('src') || img.src;
-      const src = (srcAttr && srcAttr.startsWith('./')) ? srcAttr : ('./' + srcAttr);
-      // ensure modal image shows reliably (wait for load when necessary)
-      modalImg.style.opacity = '0';
-      modalImg.style.visibility = 'hidden';
-      modalImg.style.zIndex = '1';
-      modalImg.src = src; modalImg.alt = img.alt || '';
-      console.log('openModalFromCard setting modalImg.src =', src);
-      modal.classList.add('open');
-      currentOpenCard = card;
-      // size canvas
-      resizeModalCanvas();
-      // cleanup previous scratch handlers if any
-      try{ if(modalCanvas._destroy) modalCanvas._destroy(); }catch(e){}
-      // ensure image is visible once loaded (helps when large images take time)
-      if(modalImg.complete && modalImg.naturalWidth > 0){ modalImg.style.opacity = '1'; modalImg.style.visibility = 'visible'; }
-      else {
-        modalImg.onload = ()=>{ try{ modalImg.style.opacity = '1'; modalImg.style.visibility = 'visible'; console.log('modal image loaded', modalImg.src); }catch(e){} };
-        modalImg.onerror = (e)=>{ console.error('modal image failed to load', modalImg.src, e); modalImg.style.visibility='visible'; };
-        // also attempt decode for modern browsers
-        if(modalImg.decode) modalImg.decode().catch(()=>{});
-      }
-      // init foil and scratch
-      initFoilScratch(modalCanvas, modalImg);
-    }
-
-    function closeModal(){
-      modal.classList.remove('open'); // cleanup canvas content
-      try{ if(modalCanvas._destroy) modalCanvas._destroy(); const ctx = modalCanvas.getContext('2d'); ctx && ctx.clearRect(0,0,modalCanvas.width,modalCanvas.height); }catch(e){}
-    }
-
-    closeBtn.addEventListener('click', closeModal);
-
-    // attach click handler to each card's visual to open modal
-    document.querySelectorAll('.event-visual').forEach(ev=>{
-      ev.addEventListener('click', (e)=>{ e.preventDefault(); openModalFromCard(ev.closest('.event-card')); });
-    });
-
-    // modal canvas resize
-    function resizeModalCanvas(){ const dpr = window.devicePixelRatio||1; if(!modalCanvas) return; const rect = modalInner.getBoundingClientRect(); modalCanvas.width = Math.floor(rect.width * dpr); modalCanvas.height = Math.floor(rect.height * dpr); modalCanvas.style.width = rect.width + 'px'; modalCanvas.style.height = rect.height + 'px'; const ctx = modalCanvas.getContext('2d'); ctx && ctx.setTransform(dpr,0,0,dpr,0,0); }
-    window.addEventListener('resize', ()=>{ if(modal.classList.contains('open')) resizeModalCanvas(); });
-
-    // scratch implementation using canvas mask
-    function initFoilScratch(canvas, imageEl){
-      const ctx = canvas.getContext('2d'); if(!ctx) return;
-      const dpr = window.devicePixelRatio||1;
-      function setup(){ const rect = canvas.getBoundingClientRect(); canvas.width = Math.floor(rect.width * dpr); canvas.height = Math.floor(rect.height * dpr); canvas.style.width = rect.width + 'px'; canvas.style.height = rect.height + 'px'; ctx.setTransform(dpr,0,0,dpr,0,0); drawFoil(); }
-
-      function drawFoil(){ // draw metallic foil look
-          const w = canvas.width/dpr, h = canvas.height/dpr;
-          ctx.clearRect(0,0,w,h);
-          // flat, solid foil color to avoid visual stripes
-          ctx.fillStyle = '#cfa94b';
-          ctx.fillRect(0,0,w,h);
-      }
-
-      setup();
-      // capture the pristine foil appearance so we can animate it back later
-      try{ canvas._fullCover = canvas.toDataURL('image/png'); }catch(e){}
-
-      // pointer drawing
-      let drawing=false; let lastX=0,lastY=0;
-      // compute radius in CSS pixels (canvas.width/height are device pixels), use bounding rect for consistent sizing
-      function computeRadius(){ const rect = canvas.getBoundingClientRect(); const w = rect.width, h = rect.height; return Math.max(18, Math.min(48, Math.floor(Math.min(w, h) / 50))); }
-      let radius = computeRadius();
-      const pointers = new Map();
-
-      // Quick reveal: immediately show underlying original image and remove foil
-      function quickReveal(){
-        if(canvas._completed) return; canvas._completed = true;
-        try{ if(canvas._destroy) canvas._destroy(); }catch(e){}
-        try{ modalImg.style.opacity = '1'; modalImg.style.visibility = 'visible'; modalImg.style.zIndex = '2'; console.log('quickReveal showing modal image', modalImg.src); }catch(e){}
-        try{ if(canvas.parentNode) canvas.parentNode.removeChild(canvas); }catch(e){}
-        try{ if(currentOpenCard) currentOpenCard.classList.add('revealed'); }catch(e){}
-      }
-
-      function pointerDown(e){ e.preventDefault(); canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId); drawing = true; pointers.set(e.pointerId, true); drawPoint(e.clientX, e.clientY); quickReveal(); }
-      function pointerMove(e){ if(!pointers.has(e.pointerId)) return; drawPoint(e.clientX, e.clientY); }
-      function pointerUp(e){ pointers.delete(e.pointerId); try{ canvas.releasePointerCapture && canvas.releasePointerCapture(e.pointerId); }catch(e){} if(pointers.size===0) drawing=false; /* skip further auto-complete: quickReveal already handled */ }
-
-      function pageToLocal(x,y){ const rect = canvas.getBoundingClientRect(); return {x: x - rect.left, y: y - rect.top}; }
-
-      function drawPoint(pageX,pageY){
-        const p = pageToLocal(pageX,pageY);
-        // use a soft radial gradient brush for feathered edges
-        const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, radius);
-        g.addColorStop(0, 'rgba(0,0,0,1)');
-        g.addColorStop(0.6, 'rgba(0,0,0,0.6)');
-        g.addColorStop(1, 'rgba(0,0,0,0)');
         ctx.save();
         ctx.globalCompositeOperation = 'destination-out';
-        ctx.fillStyle = g;
+
+        const grad = ctx.createRadialGradient(x, y, brushRadius * 0.45, x, y, brushRadius);
+        grad.addColorStop(0, 'rgba(0, 0, 0, 1)');
+        grad.addColorStop(0.75, 'rgba(0, 0, 0, 0.95)');
+        grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+
+        ctx.fillStyle = grad;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, radius, 0, Math.PI*2);
+        ctx.arc(x, y, brushRadius, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
-        spawnParticles(p.x,p.y);
       }
 
-      // recompute radius on resize
-      window.addEventListener('resize', ()=>{ radius = computeRadius(); });
+      // Smooth line interpolation between drag points (no gaps/jagged lines)
+      function scratchLine(x0, y0, x1, y1) {
+        const dx = x1 - x0;
+        const dy = y1 - y0;
+        const dist = Math.hypot(dx, dy);
+        const step = 2.5;
+        const count = Math.max(1, Math.ceil(dist / step));
 
-      // simple particle effect near scratch
-      const particles = [];
-      function spawnParticles(x,y){ for(let i=0;i<6;i++){ particles.push({x,y, vx:(Math.random()-0.5)*2, vy:(Math.random()-0.5)*2, life: 30+Math.random()*30, r:1+Math.random()*3, alpha:0.9}); } }
-      function renderParticles(){ const rect = canvas.getBoundingClientRect(); ctx.save(); for(let i=particles.length-1;i>=0;i--){ const p=particles[i]; ctx.globalAlpha = p.alpha*(p.life/60); ctx.fillStyle='rgba(255,230,160,0.9)'; ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fill(); p.x += p.vx; p.y += p.vy; p.vy -= 0.02; p.life-=1; if(p.life<=0) particles.splice(i,1); } ctx.restore(); }
-
-      let raf;
-      function loop(){ // overlay draw already done; but particles need rendering on top of foil; to keep mask behavior, we render particles onto a separate temp layer? Simpler: draw particles onto canvas with globalCompositeOperation='source-over' but they will be erased by destination-out; so draw them after scratch clears by setting composite op back to source-over
-        // re-draw overlay base each frame then apply current mask? For performance, we keep base drawn and only draw particles here
-        if(particles.length>0) renderParticles(); raf = requestAnimationFrame(loop);
+        for (let i = 0; i <= count; i++) {
+          const t = i / count;
+          scratchPoint(x0 + dx * t, y0 + dy * t);
+        }
       }
-      loop();
 
-      canvas.addEventListener('pointerdown', pointerDown);
-      canvas.addEventListener('pointermove', pointerMove);
-      canvas.addEventListener('pointerup', pointerUp);
-      canvas.addEventListener('pointercancel', pointerUp);
+      // Fast DPR-aware transparency percentage check
+      function calculateScratchedPercentage() {
+        const w = canvas.width;
+        const h = canvas.height;
+        if (w === 0 || h === 0) return 0;
 
-      // periodic reveal percent check
-      function checkRevealPercent(){ // sample across a DPR-aware grid for speed and tolerance
-        const w = canvas.width, h = canvas.height; const dpr = window.devicePixelRatio || 1; const step = Math.max(6, Math.floor(12 * dpr)); try{
-          const imgData = ctx.getImageData(0,0,w,h);
-          let clear = 0, total = 0;
-          for(let y = 0; y < h; y += step){ for(let x = 0; x < w; x += step){ total++; const idx = (y * w + x) * 4 + 3; const a = imgData.data[idx]; // alpha 0-255
-              // treat mostly-clear (near-zero alpha) as cleared to tolerate AA
-              if(a <= 16) clear++; } }
-          const percent = (clear / total) * 100;
-          if(percent >= 2){ // auto-complete at very small threshold (2%) to reveal quickly
-            try{ completeRevealForCurrent(canvas); }catch(e){}
+        try {
+          const imgData = ctx.getImageData(0, 0, w, h);
+          const data = imgData.data;
+          const totalPoints = 500;
+          const step = Math.max(4, Math.floor((w * h) / totalPoints));
+          let clearedPoints = 0;
+          let sampledPoints = 0;
+
+          for (let i = 3; i < data.length; i += step * 4) {
+            sampledPoints++;
+            if (data[i] < 45) {
+              clearedPoints++;
+            }
           }
-        }catch(e){}
+          return sampledPoints > 0 ? (clearedPoints / sampledPoints) : 0;
+        } catch (err) {
+          return 0;
+        }
       }
 
-      function completeRevealForCurrent(canvasEl){
-        if(canvasEl._completed) return; canvasEl._completed = true;
-        // immediately show modal image clearly
-        try{ modalImg.style.opacity = '1'; }catch(e){}
+      // Smooth auto-reveal when 70% scratched
+      function triggerAutoReveal() {
+        if (isRevealed) return;
+        isRevealed = true;
 
-        // stop scratch loop and handlers immediately
-        try{ if(canvasEl._destroy) canvasEl._destroy(); }catch(e){}
+        if (textWrapper) {
+          textWrapper.style.transition = 'opacity 0.3s ease';
+          textWrapper.style.opacity = '0';
+        }
+        cover.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+        cover.style.opacity = '0';
+        cover.style.transform = 'scale(1.02)';
+        card.classList.add('revealed');
 
-        // fade foil canvas visually and disable interaction
-        canvasEl.style.transition = 'opacity 420ms ease'; canvasEl.style.opacity = '0'; canvasEl.style.pointerEvents = 'none';
-
-        // preserve pristine cover data (if captured earlier)
-        const coverData = canvasEl._fullCover || null;
-
-        // remove canvas after fade completes (with fallback)
-        const removeCanvas = ()=>{ try{ if(canvasEl.parentNode) canvasEl.parentNode.removeChild(canvasEl); }catch(e){} };
-        const onFade = ()=>{ canvasEl.removeEventListener('transitionend', onFade); removeCanvas(); };
-        canvasEl.addEventListener('transitionend', onFade);
-        setTimeout(()=>{ if(canvasEl.parentNode) removeCanvas(); }, 700);
-
-        // After a 2s hold, animate the pristine cover flowing back to the card and restore the card foil
-        setTimeout(()=>{
-          try{
-            const card = currentOpenCard; if(!card){ closeModal(); return; }
-
-            const modalRect = modalInner.getBoundingClientRect();
-            const cardRect = card.getBoundingClientRect();
-
-            // create cover clone element
-            const coverClone = document.createElement('div');
-            coverClone.style.position = 'fixed';
-            coverClone.style.left = modalRect.left + 'px';
-            coverClone.style.top = modalRect.top + 'px';
-            coverClone.style.width = modalRect.width + 'px';
-            coverClone.style.height = modalRect.height + 'px';
-            coverClone.style.borderRadius = getComputedStyle(modalInner).borderRadius || '14px';
-            coverClone.style.zIndex = 4000; coverClone.style.pointerEvents = 'none';
-            coverClone.style.overflow = 'hidden'; coverClone.style.boxShadow = '0 40px 120px rgba(0,0,0,0.8)';
-            if(coverData){ coverClone.style.backgroundImage = `url(${coverData})`; coverClone.style.backgroundSize = 'cover'; } else { coverClone.style.background = '#cfa94b'; }
-            document.body.appendChild(coverClone);
-
-            // temporarily hide existing card foil so returned clone can match appearance
-            const fw = card.querySelector('.foil-wrapper'); if(fw) fw.style.opacity = '0';
-
-            // animate clone to card
-            const dx = cardRect.left - modalRect.left; const dy = cardRect.top - modalRect.top;
-            const scaleX = cardRect.width / modalRect.width; const scaleY = cardRect.height / modalRect.height; const scale = Math.min(scaleX, scaleY);
-            coverClone.style.transition = 'transform 700ms cubic-bezier(.2,.9,.2,1),opacity 420ms ease';
-            coverClone.style.transformOrigin = 'center center';
-            requestAnimationFrame(()=>{ coverClone.style.transform = `translate(${dx}px, ${dy}px) scale(${scale})`; });
-
-            const onCoverEnd = ()=>{
-              coverClone.removeEventListener('transitionend', onCoverEnd);
-              // restore card foil wrapper appearance (reset its canvas to pristine)
-              try{
-                if(fw){ fw.style.opacity = ''; const c = fw.querySelector('canvas.foil-canvas'); if(c){ const dpr2 = window.devicePixelRatio||1; const r = c.getBoundingClientRect(); c.width = Math.floor(r.width * dpr2); c.height = Math.floor(r.height * dpr2); c.style.width = r.width + 'px'; c.style.height = r.height + 'px'; const ctx2 = c.getContext('2d'); ctx2 && ctx2.setTransform(dpr2,0,0,dpr2,0,0); ctx2 && (ctx2.fillStyle = '#cfa94b') && ctx2.fillRect(0,0,r.width,r.height); } }
-              }catch(e){}
-
-              // cleanup clone and close modal
-              try{ if(coverClone.parentNode) coverClone.parentNode.removeChild(coverClone); }catch(e){}
-              closeModal();
-            };
-            coverClone.addEventListener('transitionend', onCoverEnd);
-            // fallback
-            setTimeout(()=>{ try{ if(coverClone.parentNode) coverClone.parentNode.removeChild(coverClone); }catch(e){} closeModal(); }, 1200);
-
-          }catch(e){ try{ closeModal(); }catch(e){} }
-        }, 2000);
+        setTimeout(() => {
+          cover.style.display = 'none';
+          cleanupListeners();
+        }, 520);
       }
 
-      // when modal closed, cleanup
-      function destroy(){ cancelAnimationFrame(raf); canvas.removeEventListener('pointerdown', pointerDown); canvas.removeEventListener('pointermove', pointerMove); canvas.removeEventListener('pointerup', pointerUp); }
-      // expose resize/destroy
-      canvas._destroy = destroy;
-      canvas._setup = setup;
-    }
+      // Get accurate local coordinates
+      function getLocalCoords(e) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: e.clientX - rect.left,
+          y: e.clientY - rect.top
+        };
+      }
 
-  })();
+      // Pointer event handlers
+      function onPointerDown(e) {
+        if (isRevealed) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
 
+        if (!canvasInitialized) {
+          setupCanvas();
+        }
 
+        isScratching = true;
+        moveCounter = 0;
+
+        try {
+          canvas.setPointerCapture(e.pointerId);
+        } catch (err) {}
+
+        const coords = getLocalCoords(e);
+        lastX = coords.x;
+        lastY = coords.y;
+
+        scratchPoint(lastX, lastY);
+      }
+
+      function onPointerMove(e) {
+        if (!isScratching || isRevealed) return;
+
+        // Prevent accidental mobile page scroll ONLY while actively scratching inside the card
+        if (e.cancelable) {
+          e.preventDefault();
+        }
+
+        const coords = getLocalCoords(e);
+        const currX = coords.x;
+        const currY = coords.y;
+
+        scratchLine(lastX, lastY, currX, currY);
+        lastX = currX;
+        lastY = currY;
+
+        moveCounter++;
+        // Check progress periodically
+        if (moveCounter % 6 === 0) {
+          const ratio = calculateScratchedPercentage();
+          if (textWrapper) {
+            textWrapper.style.opacity = Math.max(0, 1 - ratio * 2.2);
+          }
+          if (ratio >= 0.70) {
+            triggerAutoReveal();
+          }
+        }
+      }
+
+      function onPointerUp(e) {
+        if (!isScratching) return;
+        isScratching = false;
+
+        try {
+          canvas.releasePointerCapture(e.pointerId);
+        } catch (err) {}
+
+        if (isRevealed) return;
+
+        const ratio = calculateScratchedPercentage();
+        if (textWrapper) {
+          textWrapper.style.opacity = Math.max(0, 1 - ratio * 2.2);
+        }
+        if (ratio >= 0.70) {
+          triggerAutoReveal();
+        }
+      }
+
+      function cleanupListeners() {
+        canvas.removeEventListener('pointerdown', onPointerDown);
+        canvas.removeEventListener('pointermove', onPointerMove);
+        canvas.removeEventListener('pointerup', onPointerUp);
+        canvas.removeEventListener('pointercancel', onPointerUp);
+      }
+
+      canvas.addEventListener('pointerdown', onPointerDown);
+      canvas.addEventListener('pointermove', onPointerMove, { passive: false });
+      canvas.addEventListener('pointerup', onPointerUp);
+      canvas.addEventListener('pointercancel', onPointerUp);
+
+      // Setup when visible
+      requestAnimationFrame(setupCanvas);
+      window.addEventListener('load', setupCanvas);
+
+      // Re-setup when entered or resized
+      window.addEventListener('resize', () => {
+        if (isRevealed) return;
+        setupCanvas();
+      });
+
+      // Expose to window helper for entering trigger
+      if (!window.__refreshScratchCanvases) {
+        window.__refreshScratchCanvases = [];
+      }
+      window.__refreshScratchCanvases.push(setupCanvas);
+    });
+  }
+
+  // Initialize event scratch cards
+  try {
+    initEventScratchCards();
+  } catch (err) {
+    console.warn('Scratch cards initialization notice:', err);
+  }
 
 })();

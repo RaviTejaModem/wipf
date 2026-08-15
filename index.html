@@ -7,6 +7,24 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <!-- Floating Music Toggle Button -->
+  <button id="musicToggle" class="music-toggle is-playing" aria-label="Pause background music" aria-pressed="true" title="Pause background music" type="button">
+    <svg class="music-icon music-icon-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M9 18V5l12-2v13"></path>
+      <circle cx="6" cy="18" r="3" fill="currentColor"></circle>
+      <circle cx="18" cy="16" r="3" fill="currentColor"></circle>
+    </svg>
+    <svg class="music-icon music-icon-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M9 18V5l12-2v13"></path>
+      <circle cx="6" cy="18" r="3" fill="currentColor"></circle>
+      <circle cx="18" cy="16" r="3" fill="currentColor"></circle>
+      <line x1="2" y1="2" x2="22" y2="22" stroke="currentColor" stroke-width="2.2"></line>
+    </svg>
+  </button>
+
+  <!-- Background Wedding Audio (Single Element, continuous loop, preloaded) -->
+  <audio id="bgAudio" src="./merged_audio_0813_2324.mp3" autoplay preload="auto" loop playsinline aria-hidden="true"></audio>
+
   <!-- GANESHA INTRO (plays once on initial load) -->
   <div id="ganeshaIntro" class="ganesha-intro" aria-hidden="true">
     <div class="gi-backdrop"></div>
@@ -246,26 +264,26 @@
       <div class="gallery-inner content">
         <!-- Top cinematic viewer (styled) -->
         <div id="finalViewer" class="gallery" aria-hidden="false">
-          <img class="photo" src="C:\\Athikari-Wedding\\file_0000000061ec8211b2cd4a7331cbbb3b.png" alt="Final photo viewer" />
+          <img class="photo" src="file_0000000061ec8211b2cd4a7331cbbb3b.png" alt="Final photo viewer" />
         </div>
 
         <div class="vertical-gallery" id="verticalGallery">
-          <figure class="vg-item"><img src="C:\\Athikari-Wedding\\file_0000000061ec8211b2cd4a7331cbbb3b.png" alt="Gallery 1"><figcaption class="vg-caption">01</figcaption></figure>
-          <figure class="vg-item"><img src="C:\\Athikari-Wedding\\file_00000000377c8208a57b119bc93ee333.png" alt="Gallery 2"><figcaption class="vg-caption">02</figcaption></figure>
-          <figure class="vg-item"><img src="C:\\Athikari-Wedding\\file_00000000de50821197615ac956a410ac.png" alt="Gallery 3"><figcaption class="vg-caption">03</figcaption></figure>
-          <figure class="vg-item"><img src="C:\\Athikari-Wedding\\file_000000004f4882119c56bc2c637c48db.png" alt="Gallery 4"><figcaption class="vg-caption">04</figcaption></figure>
-          <figure class="vg-item"><img src="C:\\Athikari-Wedding\\file_000000007c04820886831d5367f6e8bc.png" alt="Gallery 5"><figcaption class="vg-caption">05</figcaption></figure>
-          <figure class="vg-item"><img src="C:\\Athikari-Wedding\\file_00000000ae188208b19b3fc533494365.png" alt="Gallery 6"><figcaption class="vg-caption">06</figcaption></figure>
-          <figure class="vg-item"><img src="C:\\Athikari-Wedding\\file_0000000063808208bdd4e40be1bccb48.png" alt="Gallery 7"><figcaption class="vg-caption">07</figcaption></figure>
-          <figure class="vg-item"><img src="C:\\Athikari-Wedding\\file_00000000252c8211b7fd028ed1e43587.png" alt="Gallery 8"><figcaption class="vg-caption">08</figcaption></figure>
-          <figure class="vg-item"><img src="C:\\Athikari-Wedding\\file_00000000377c8208a57b119bc93ee333.png" alt="Gallery 9"><figcaption class="vg-caption">09</figcaption></figure>
-          <figure class="vg-item"><img src="C:\\Athikari-Wedding\\file_00000000ec2c8208ab1592d21a5cd220.png" alt="Gallery 10"><figcaption class="vg-caption">10</figcaption></figure>
+          <figure class="vg-item"><img src="file_0000000061ec8211b2cd4a7331cbbb3b.png" alt="Gallery 1"><figcaption class="vg-caption">01</figcaption></figure>
+          <figure class="vg-item"><img src="file_00000000377c8208a57b119bc93ee333.png" alt="Gallery 2"><figcaption class="vg-caption">02</figcaption></figure>
+          <figure class="vg-item"><img src="file_00000000de50821197615ac956a410ac.png" alt="Gallery 3"><figcaption class="vg-caption">03</figcaption></figure>
+          <figure class="vg-item"><img src="file_000000004f4882119c56bc2c637c48db.png" alt="Gallery 4"><figcaption class="vg-caption">04</figcaption></figure>
+          <figure class="vg-item"><img src="file_000000007c04820886831d5367f6e8bc.png" alt="Gallery 5"><figcaption class="vg-caption">05</figcaption></figure>
+          <figure class="vg-item"><img src="file_00000000ae188208b19b3fc533494365.png" alt="Gallery 6"><figcaption class="vg-caption">06</figcaption></figure>
+          <figure class="vg-item"><img src="file_0000000063808208bdd4e40be1bccb48.png" alt="Gallery 7"><figcaption class="vg-caption">07</figcaption></figure>
+          <figure class="vg-item"><img src="file_00000000252c8211b7fd028ed1e43587.png" alt="Gallery 8"><figcaption class="vg-caption">08</figcaption></figure>
+          <figure class="vg-item"><img src="file_00000000377c8208a57b119bc93ee333.png" alt="Gallery 9"><figcaption class="vg-caption">09</figcaption></figure>
+          <figure class="vg-item"><img src="file_00000000ec2c8208ab1592d21a5cd220.png" alt="Gallery 10"><figcaption class="vg-caption">10</figcaption></figure>
         </div>
       </div>
     </section>
 
     <!-- FINAL EMOTIONAL CLOSING -->
-    <section id="finalMessage" class="section final-section fullpage" aria-label="Final message" hidden>
+    <section id="finalMessage" class="section final-section fullpage" aria-label="Final message">
       <div class="final-inner content">
         <div class="final-phrase lead">AND THE BEST MOMENTS<br>ARE YET TO COME…</div>
 

@@ -7,7 +7,10 @@
 }
 
 *{box-sizing:border-box}
-html,body{height:100%}
+html{
+  scroll-behavior: smooth;
+}
+html,body{min-height:100%}
 body{
   margin:0;
   font-family: "Georgia", "Times New Roman", serif;
@@ -20,11 +23,12 @@ body{
   position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
   text-align:center;padding:clamp(18px,4vw,28px);
   background-color:var(--maroon);
+  background-image:linear-gradient(180deg, rgba(20,6,6,0.82), rgba(10,4,4,0.92));
+  background-size:cover;background-position:center;
   overflow:hidden;
 }
 
-/* background image if available */
-.opening{background-image: url('assets/opening.jpg');background-size:cover;background-position:center;}
+/* background image intentionally omitted because the asset is missing; keep the designed maroon-and-gold aesthetic without a broken file reference */
 .opening::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg, rgba(10,4,2,0.6), rgba(20,6,6,0.6));mix-blend-mode:multiply}
 
 .particles{position:absolute;inset:0;pointer-events:none}
@@ -399,7 +403,117 @@ body{
 .vertical-gallery .vg-item.reveal img{animation:vgFadeIn 900ms ease both}
 @keyframes vgFadeIn{from{opacity:0;transform:translateY(12px) scale(0.96)}to{opacity:1;transform:translateY(0) scale(1)}}
 
-/* Audio toggle UI removed; background audio plays automatically */
+/* Floating Music Toggle Button */
+.music-toggle {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  top: max(20px, env(safe-area-inset-top, 20px));
+  right: max(20px, env(safe-area-inset-right, 20px));
+  z-index: 10001;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(35, 8, 8, 0.85);
+  border: 1.5px solid var(--gold);
+  color: var(--gold);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.55), 0 0 14px rgba(201, 162, 74, 0.25);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.2, 1), box-shadow 0.3s ease, background 0.3s ease, border-color 0.3s ease;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.music-toggle:hover {
+  transform: scale(1.08);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.65), 0 0 22px rgba(201, 162, 74, 0.5);
+  background: rgba(50, 12, 12, 0.95);
+  border-color: #ffd978;
+}
+
+.music-toggle:active {
+  transform: scale(0.92);
+}
+
+.music-toggle:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.music-toggle .music-icon {
+  width: 22px;
+  height: 22px;
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.music-toggle .music-icon-play {
+  display: none;
+}
+
+.music-toggle .music-icon-pause {
+  display: block;
+  opacity: 0.85;
+}
+
+/* When music is playing */
+.music-toggle.is-playing {
+  border-color: #ffd978;
+  animation: musicPulse 2.8s infinite ease-in-out;
+}
+
+.music-toggle.is-playing .music-icon-play {
+  display: block;
+  animation: noteFloat 3s infinite ease-in-out;
+}
+
+.music-toggle.is-playing .music-icon-pause {
+  display: none;
+}
+
+@keyframes musicPulse {
+  0%, 100% {
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.55), 0 0 12px rgba(201, 162, 74, 0.25);
+  }
+  50% {
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.7), 0 0 24px rgba(201, 162, 74, 0.6);
+  }
+}
+
+@keyframes noteFloat {
+  0%, 100% {
+    transform: rotate(0deg) translateY(0);
+  }
+  50% {
+    transform: rotate(6deg) translateY(-1px);
+  }
+}
+
+@media (max-width: 480px) {
+  .music-toggle {
+    width: 42px;
+    height: 42px;
+    top: max(14px, env(safe-area-inset-top, 14px));
+    right: max(14px, env(safe-area-inset-right, 14px));
+  }
+  .music-toggle .music-icon {
+    width: 19px;
+    height: 19px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .music-toggle.is-playing,
+  .music-toggle.is-playing .music-icon-play {
+    animation: none;
+  }
+}
 
 /* Final viewer styles (adapted from provided snippet) */
 .gallery{display:flex;flex-direction:column;align-items:center;gap:20px;margin-bottom:28px}

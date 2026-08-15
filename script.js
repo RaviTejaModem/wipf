@@ -25,6 +25,10 @@
 
   // Click to enter logic
   function enterTransition(){
+    // Trigger background wedding audio if paused
+    if (window.__playBgWeddingSong) {
+      window.__playBgWeddingSong();
+    }
     // quick glow effect
     opening.classList.add('entering');
     // allow the fade and scale to complete, then hide opening and show main
@@ -76,9 +80,10 @@
   let rafId;
   function render(){
     if(!ctx) return;
+    const grad = ctx.createRadialGradient(w * 0.5, h * 0.35, 0, w * 0.5, h * 0.35, Math.max(w, h) * 0.7);
+    grad.addColorStop(0, 'rgba(201,162,74,0.08)');
+    grad.addColorStop(1, 'rgba(0,0,0,0.25)');
     ctx.clearRect(0,0,w,h);
-     // subtle radial vignette
-     grad.addColorStop(1,'rgba(0,0,0,0.25)');
     ctx.fillStyle = grad;
     ctx.fillRect(0,0,w,h);
 
@@ -200,40 +205,55 @@
     }, revealDelay + imageAnim + 260 + holdAfterText);
 
     // safety fallback: on first pointerdown ensure sequence proceeds if something blocked
-    function onFirst(){ if(!ganeshaPlayed) return; try{ startSequence(); }catch(e){} window.removeEventListener('pointerdown', onFirst); }
+    function onFirst(){
+      if (window.__playBgWeddingSong) {
+        window.__playBgWeddingSong();
+      }
+      if(!ganeshaPlayed) return;
+      try{ startSequence(); }catch(e){}
+      window.removeEventListener('pointerdown', onFirst);
+    }
     window.addEventListener('pointerdown', onFirst, {once:true});
   }
 
   // start intro immediately
   playGaneshaIntro();
 
+  function normalizeAssetPath(src){
+    if(!src) return '';
+    const trimmed = src.trim();
+    if(!trimmed || /^data:|^blob:|^https?:\/\//i.test(trimmed)) return trimmed;
+    if(trimmed.startsWith('./') || trimmed.startsWith('../')) return trimmed;
+    return trimmed.replace(/\\/g, '/');
+  }
+
   // Preload key images (gallery + event images) to ensure they are ready when shown
   function preloadImages(list){
     if(!list || !list.length) return;
     list.forEach(src=>{
+      const safeSrc = normalizeAssetPath(src);
+      if(!safeSrc) return;
       try{
         const im = new Image();
-        im.onload = ()=>{ console.log('preloaded image', src, im.naturalWidth, im.naturalHeight); };
-        im.onerror = (e)=>{ console.error('preload failed', src, e); };
-        // ensure relative path from index.html
-        im.src = src.startsWith('./') ? src : ('./' + src);
-      }catch(e){ console.error('preload exception', src, e); }
+        im.onload = ()=>{ console.log('preloaded image', safeSrc, im.naturalWidth, im.naturalHeight); };
+        im.onerror = (e)=>{ console.warn('preload failed for missing asset:', safeSrc, e); };
+        im.src = safeSrc.startsWith('./') || safeSrc.startsWith('../') || safeSrc.startsWith('/') ? safeSrc : ('./' + safeSrc);
+      }catch(e){ console.error('preload exception', safeSrc, e); }
     });
   }
 
   // gather gallery files and event images for preloading
   try{
     const galleryEls = [
-      'C:\\Athikari-Wedding\\file_0000000061ec8211b2cd4a7331cbbb3b.png',
-      'C:\\Athikari-Wedding\\file_00000000377c8208a57b119bc93ee333.png',
-      'C:\\Athikari-Wedding\\file_00000000de50821197615ac956a410ac.png',
-      'C:\\Athikari-Wedding\\file_000000004f4882119c56bc2c637c48db.png',
-      'C:\\Athikari-Wedding\\file_000000007c04820886831d5367f6e8bc.png',
-      'C:\\Athikari-Wedding\\file_00000000ae188208b19b3fc533494365.png',
-      'C:\\Athikari-Wedding\\file_0000000063808208bdd4e40be1bccb48.png',
-      'C:\\Athikari-Wedding\\file_00000000252c8211b7fd028ed1e43587.png',
-      'C:\\Athikari-Wedding\\file_00000000377c8208a57b119bc93ee333.png',
-      'C:\\Athikari-Wedding\\file_00000000ec2c8208ab1592d21a5cd220.png'
+      'file_0000000061ec8211b2cd4a7331cbbb3b.png',
+      'file_00000000377c8208a57b119bc93ee333.png',
+      'file_00000000de50821197615ac956a410ac.png',
+      'file_000000004f4882119c56bc2c637c48db.png',
+      'file_000000007c04820886831d5367f6e8bc.png',
+      'file_00000000ae188208b19b3fc533494365.png',
+      'file_0000000063808208bdd4e40be1bccb48.png',
+      'file_00000000252c8211b7fd028ed1e43587.png',
+      'file_00000000ec2c8208ab1592d21a5cd220.png'
     ];
     const eventImgs = Array.from(document.querySelectorAll('.event-img')).map(i=> i.getAttribute('src') ).filter(Boolean);
     preloadImages(galleryEls.concat(eventImgs));
@@ -243,23 +263,32 @@
   function setupImageFallback(id){
     const img = document.getElementById(id);
     if(!img) return;
-    img.addEventListener('error', ()=>{
+    const markMissing = ()=>{
+      console.warn('Missing asset:', img.getAttribute('src') || img.src || '(unknown path)');
       const p = img.parentNode;
       img.style.display = 'none';
       if(p) p.classList.add('noimg');
-    });
-    // if image loads but is empty, still treat gently
+    };
+    img.addEventListener('error', markMissing);
     img.addEventListener('load', ()=>{
-      if(img.naturalWidth === 0){
-        img.style.display = 'none';
-        const p = img.parentNode; if(p) p.classList.add('noimg');
-      }
+      if(img.naturalWidth === 0){ markMissing(); }
     });
   }
 
   setupImageFallback('groomImg');
   setupImageFallback('brideImg');
   setupImageFallback('coupleImg');
+
+  document.querySelectorAll('.event-img, #venueImg').forEach((img)=>{
+    const markMissing = ()=>{
+      console.warn('Missing asset:', img.getAttribute('src') || img.src || '(unknown path)');
+      const wrap = img.closest('.event-visual, .venue-visual');
+      if(wrap) wrap.classList.add('noimg');
+      img.style.display = 'none';
+    };
+    img.addEventListener('error', markMissing);
+    img.addEventListener('load', ()=>{ if(img.naturalWidth === 0) markMissing(); });
+  });
 
   // Invitation reveal sequence
   function runInvitationSequence(){
@@ -506,66 +535,189 @@
 
   /* ----------------------- BACKGROUND MUSIC ----------------------- */
   (function setupBackgroundMusic(){
-    try{
-      // ensure we only create one audio element
-      if(document.getElementById('bgAudio')) return;
-      const audio = document.createElement('audio');
-      audio.id = 'bgAudio';
-      // Use the web-relative path as requested
-      audio.src = './merged_audio_0813_2324.mp3';
-      audio.preload = 'auto';
-      audio.autoplay = true; // request autoplay at start
-      audio.loop = true; // keep loop attribute set
-      audio.volume = 0.7; // ~70%
-      audio.crossOrigin = 'anonymous';
-      audio.setAttribute('playsinline', ''); // help mobile browsers play inline
-      audio.setAttribute('aria-hidden','true');
-      audio.style.display = 'none';
-      audio.setAttribute('data-bg-audio','1');
+    if (window.__bgMusicInitialized) return;
+    window.__bgMusicInitialized = true;
 
-      audio.addEventListener('error', (e)=>{ console.error('Background audio failed to load:', audio.src, e); });
-      audio.addEventListener('canplaythrough', ()=>{ console.log('Background audio ready to play through:', audio.src); });
+    try {
+      // Find or create the single audio element
+      let audio = document.getElementById('bgAudio');
+      if (!audio) {
+        audio = document.createElement('audio');
+        audio.id = 'bgAudio';
+        audio.src = './merged_audio_0813_2324.mp3';
+        audio.preload = 'auto';
+        audio.loop = true;
+        audio.autoplay = true;
+        audio.setAttribute('playsinline', '');
+        audio.setAttribute('aria-hidden', 'true');
+        audio.style.display = 'none';
+        document.body.appendChild(audio);
+      } else {
+        // Ensure relative path and required attributes
+        if (!audio.getAttribute('src')) {
+          audio.src = './merged_audio_0813_2324.mp3';
+        }
+        audio.preload = 'auto';
+        audio.loop = true;
+        audio.autoplay = true;
+        audio.setAttribute('playsinline', '');
+      }
 
-      // Verification fallback: if audio doesn't reach a playable state within a few seconds, warn clearly
-      setTimeout(()=>{
-        try{
-          if(!audio || audio.readyState < 3){ console.warn('Background audio not yet playable. Verify file exists at', audio.src, 'and is accessible from the web root.'); }
-        }catch(e){ console.warn('Could not verify audio readiness for', audio.src, e); }
-      }, 3000);
+      // Audio starts from the beginning at comfortable volume, unmuted
+      audio.muted = false;
+      audio.volume = 0.75;
 
-      // Append once so it persists across the single-page sections
-      document.body.appendChild(audio);
+      const musicToggle = document.getElementById('musicToggle');
+      let userExplicitlyPaused = false;
 
-      // Try to play immediately. If autoplay is blocked, start on first user interaction (click/tap/keydown).
-      function tryPlayOnce(){
-        try{
-          const p = audio.play();
-          if(p && p.then) p.catch(()=>{
-            // autoplay blocked; wait for user interaction
-            const onFirst = ()=>{ audio.play().catch(()=>{}); window.removeEventListener('pointerdown', onFirst); window.removeEventListener('keydown', onFirst); };
-            window.addEventListener('pointerdown', onFirst, {once:true});
-            window.addEventListener('keydown', onFirst, {once:true});
-          });
-        }catch(e){
-          // older browsers may throw; attach interaction fallback
-          const onFirst = ()=>{ try{ audio.play().catch(()=>{}); }catch(e){} window.removeEventListener('pointerdown', onFirst); window.removeEventListener('keydown', onFirst); };
-          window.addEventListener('pointerdown', onFirst, {once:true});
-          window.addEventListener('keydown', onFirst, {once:true});
+      // Update button visual state: ON (playing) or OFF (paused)
+      function setButtonState(isPlaying) {
+        if (!musicToggle) return;
+        if (isPlaying) {
+          musicToggle.classList.add('is-playing');
+          musicToggle.setAttribute('aria-label', 'Pause background music');
+          musicToggle.setAttribute('aria-pressed', 'true');
+          musicToggle.setAttribute('title', 'Pause background music');
+        } else {
+          musicToggle.classList.remove('is-playing');
+          musicToggle.setAttribute('aria-label', 'Play background music');
+          musicToggle.setAttribute('aria-pressed', 'false');
+          musicToggle.setAttribute('title', 'Play background music');
         }
       }
 
-      // Call tryPlayOnce on load
-      tryPlayOnce();
+      // The music button initially visually shows ON because the default intended state is MUSIC ON
+      setButtonState(true);
 
-      // Defensive: if the page script re-runs, do not recreate or restart the audio.
-      // We also avoid changing audio during section transitions; this single element remains.
+      // Play helper function
+      function playAudio() {
+        if (userExplicitlyPaused) return;
+        try {
+          const promise = audio.play();
+          if (promise && typeof promise.then === 'function') {
+            promise.then(() => {
+              setButtonState(true);
+              removeInteractionListeners();
+            }).catch(() => {
+              // If autoplay policy blocks unmuted autoplay, do NOT switch to OFF icon.
+              // Keep default ON state and wait for first user interaction.
+              if (!userExplicitlyPaused) {
+                setButtonState(true);
+              }
+            });
+          } else {
+            setButtonState(true);
+          }
+        } catch (e) {
+          if (!userExplicitlyPaused) {
+            setButtonState(true);
+          }
+        }
+      }
 
-      // Some browsers may still produce a tiny gap on loop; keeping the native loop attribute
-      // satisfies the requirement and is widely supported for continuous playback.
-    }catch(e){ console.error('setupBackgroundMusic error', e); }
+      // Audio event listeners
+      audio.addEventListener('play', () => {
+        setButtonState(true);
+        removeInteractionListeners();
+      });
+      audio.addEventListener('playing', () => {
+        setButtonState(true);
+        removeInteractionListeners();
+      });
+      audio.addEventListener('pause', () => {
+        if (userExplicitlyPaused) {
+          setButtonState(false);
+        }
+      });
+      audio.addEventListener('ended', () => {
+        audio.currentTime = 0;
+        if (!userExplicitlyPaused) {
+          playAudio();
+        }
+      });
+      audio.addEventListener('error', (e) => {
+        console.warn('Audio notice:', e);
+      });
+
+      // Floating music button manual play/pause toggle
+      if (musicToggle) {
+        musicToggle.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (!audio.paused) {
+            userExplicitlyPaused = true;
+            try {
+              audio.pause();
+            } catch (err) {}
+            setButtonState(false);
+          } else {
+            userExplicitlyPaused = false;
+            playAudio();
+            setButtonState(true);
+          }
+        });
+      }
+
+      // First-interaction listeners if browser blocks unmuted autoplay on initial load
+      const interactionEvents = ['pointerdown', 'touchstart', 'touchend', 'click', 'keydown', 'scroll', 'wheel'];
+      let interactionListenersActive = false;
+
+      function onFirstUserInteraction(e) {
+        if (userExplicitlyPaused) {
+          removeInteractionListeners();
+          return;
+        }
+
+        // If the user clicked the toggle button directly, its own listener handles it
+        if (musicToggle && e && e.target && (e.target === musicToggle || musicToggle.contains(e.target))) {
+          return;
+        }
+
+        if (audio.paused) {
+          playAudio();
+        }
+      }
+
+      function attachInteractionListeners() {
+        if (interactionListenersActive) return;
+        interactionListenersActive = true;
+        interactionEvents.forEach((ev) => {
+          window.addEventListener(ev, onFirstUserInteraction, { capture: true, passive: true });
+          document.addEventListener(ev, onFirstUserInteraction, { capture: true, passive: true });
+        });
+      }
+
+      function removeInteractionListeners() {
+        if (!interactionListenersActive) return;
+        interactionListenersActive = false;
+        interactionEvents.forEach((ev) => {
+          window.removeEventListener(ev, onFirstUserInteraction, { capture: true });
+          document.removeEventListener(ev, onFirstUserInteraction, { capture: true });
+        });
+      }
+
+      // Attach interaction listeners immediately so any user touch/click/scroll starts music
+      attachInteractionListeners();
+
+      // Expose globally so opening interactions (monogram, enterBtn, Ganesha screen) can also trigger playback
+      window.__playBgWeddingSong = function() {
+        if (!userExplicitlyPaused && audio.paused) {
+          playAudio();
+        }
+      };
+
+      // Immediately attempt unmuted autoplay
+      playAudio();
+
+      // Also attempt when DOM/window is ready
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', playAudio, { once: true });
+      }
+      window.addEventListener('load', playAudio, { once: true });
+
+    } catch (e) {
+      console.warn('Background music setup notice:', e);
+    }
   })();
-
-  // Audio toggle UI removed: single bgAudio element will autoplay/loop without UI
 
   /* ----------------------- GLOBAL FALLING PARTICLES ----------------------- */
   (function setupGlobalParticles(){
@@ -642,26 +794,198 @@
     window.addEventListener('beforeunload', ()=>{ cancelAnimationFrame(gpRAF); clearTimeout(sweepTimer); });
   })();
 
-  /* ----------------------- FINAL MESSAGE SEQUENCE ----------------------- */
-  (function setupFinalReveal(){
-    const galleryFinal = document.getElementById('galleryFinal');
-    const finalSection = document.getElementById('finalMessage');
-    if(!galleryFinal || !finalSection) return;
+  /* ----------------------- AUTOMATIC RETURN TO TOP ----------------------- */
+  (function setupAutoReturnToTop(){
+    // Find the final section dynamically from the existing HTML structure
+    const finalSection = document.getElementById('finalMessage') ||
+                         document.querySelector('.final-section') ||
+                         document.querySelector('main > section:last-of-type') ||
+                         document.querySelector('section:last-of-type');
+    if (!finalSection) return;
 
-    // when gallery final overlay becomes visible, show final section after a short pause
-    const obs = new IntersectionObserver((entries)=>{
-      entries.forEach(en=>{
-        if(en.isIntersecting){
-          // when final overlay shown, reveal final section
-          setTimeout(()=>{
-            finalSection.hidden = false;
-            finalSection.classList.add('visible');
-            // scroll not forced; user can continue
-          }, 800);
+    let countdownTimer = null;
+    let isAtFinalSection = false;
+    let hasTriggeredForVisit = false;
+    let isScrollingToTop = false;
+    let scrollAnimId = null;
+
+    // Cubic ease in-out for silky smooth scroll experience
+    function easeInOutCubic(t) {
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
+
+    function cancelCountdown() {
+      if (countdownTimer !== null) {
+        clearTimeout(countdownTimer);
+        countdownTimer = null;
+      }
+      isAtFinalSection = false;
+      // If the visitor leaves the final section, reset the trigger state so returning starts a fresh countdown
+      if (!isScrollingToTop) {
+        hasTriggeredForVisit = false;
+      }
+    }
+
+    function startCountdown() {
+      // Do not trigger repeatedly if already scrolling, already triggered for current visit, or timer is active
+      if (isScrollingToTop || hasTriggeredForVisit || countdownTimer !== null) return;
+      isAtFinalSection = true;
+
+      // Wait exactly 4 seconds (4000ms) once final section is reached
+      countdownTimer = setTimeout(() => {
+        countdownTimer = null;
+        if (isAtFinalSection && !hasTriggeredForVisit && !isScrollingToTop) {
+          hasTriggeredForVisit = true;
+          smoothScrollToTop();
         }
+      }, 4000);
+    }
+
+    function smoothScrollToTop() {
+      if (isScrollingToTop) return;
+      isScrollingToTop = true;
+
+      // Cancel any existing animation frame
+      if (scrollAnimId) {
+        cancelAnimationFrame(scrollAnimId);
+        scrollAnimId = null;
+      }
+
+      const startY = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0;
+      if (startY <= 5) {
+        finishScrollToTop();
+        return;
+      }
+
+      // Smooth custom animation with easeInOutCubic for consistent, elegant speed across desktop and mobile
+      const duration = Math.min(2200, Math.max(1400, startY * 0.22));
+      const startTime = performance.now();
+
+      // Graceful user interruption handler (touch / wheel)
+      function onUserInterrupt() {
+        if (!isScrollingToTop) return;
+        cleanupScroll();
+        finishScrollToTop();
+      }
+
+      const interruptEvents = ['wheel', 'touchmove', 'keydown'];
+      function attachInterrupts() {
+        interruptEvents.forEach(evt => window.addEventListener(evt, onUserInterrupt, { passive: true, once: true }));
+      }
+      function detachInterrupts() {
+        interruptEvents.forEach(evt => window.removeEventListener(evt, onUserInterrupt));
+      }
+
+      function cleanupScroll() {
+        if (scrollAnimId) {
+          cancelAnimationFrame(scrollAnimId);
+          scrollAnimId = null;
+        }
+        detachInterrupts();
+      }
+
+      function finishScrollToTop() {
+        isScrollingToTop = false;
+        hasTriggeredForVisit = false;
+        isAtFinalSection = false;
+        try {
+          window.scrollTo(0, 0);
+          if (document.documentElement) document.documentElement.scrollTop = 0;
+          if (document.body) document.body.scrollTop = 0;
+        } catch (e) {}
+      }
+
+      attachInterrupts();
+
+      function step(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(1, elapsed / duration);
+        const ease = easeInOutCubic(progress);
+        const currentY = Math.round(startY * (1 - ease));
+
+        try {
+          window.scrollTo(0, currentY);
+          if (document.documentElement) document.documentElement.scrollTop = currentY;
+          if (document.body) document.body.scrollTop = currentY;
+        } catch (e) {
+          window.scrollTo(0, currentY);
+        }
+
+        if (progress < 1 && currentY > 0) {
+          scrollAnimId = requestAnimationFrame(step);
+        } else {
+          cleanupScroll();
+          finishScrollToTop();
+        }
+      }
+
+      scrollAnimId = requestAnimationFrame(step);
+    }
+
+    // Determine whether final section is currently being viewed
+    function checkFinalSectionVisibility() {
+      if (isScrollingToTop) return;
+
+      const rect = finalSection.getBoundingClientRect();
+      const winHeight = window.innerHeight || document.documentElement.clientHeight || 600;
+      const scrollY = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
+      const docHeight = Math.max(
+        document.body.scrollHeight,
+        document.documentElement.scrollHeight,
+        document.body.offsetHeight,
+        document.documentElement.offsetHeight
+      );
+
+      // Condition 1: Visitor has scrolled near the very bottom of the document
+      const isAtBottom = (scrollY + winHeight >= docHeight - 60);
+
+      // Condition 2: Final section occupies significant portion of the viewport
+      const isSectionInView = (rect.top <= winHeight * 0.65 && rect.bottom >= 60);
+
+      if (isAtBottom || isSectionInView) {
+        startCountdown();
+      } else if (rect.top > winHeight * 0.75 || rect.bottom < 0) {
+        cancelCountdown();
+      }
+    }
+
+    // 1. IntersectionObserver for high-performance viewport detection
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (isScrollingToTop) return;
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.2) {
+            checkFinalSectionVisibility();
+          } else if (!entry.isIntersecting || entry.intersectionRatio < 0.05) {
+            const rect = finalSection.getBoundingClientRect();
+            const winHeight = window.innerHeight || 600;
+            if (rect.top > winHeight * 0.75 || rect.bottom < 0) {
+              cancelCountdown();
+            }
+          }
+        });
+      }, {
+        root: null,
+        threshold: [0, 0.1, 0.2, 0.4, 0.6, 0.8, 1.0]
       });
-    }, {threshold:0.6});
-    obs.observe(galleryFinal);
+
+      observer.observe(finalSection);
+    }
+
+    // 2. Throttled scroll & resize listener to reliably catch all mobile and desktop viewports
+    let scrollRafId = null;
+    function onScrollOrResize() {
+      if (isScrollingToTop) return;
+      if (scrollRafId) return;
+
+      scrollRafId = requestAnimationFrame(() => {
+        scrollRafId = null;
+        checkFinalSectionVisibility();
+      });
+    }
+
+    window.addEventListener('scroll', onScrollOrResize, { passive: true });
+    window.addEventListener('resize', onScrollOrResize, { passive: true });
   })();
 
   /* ----------------------- EVENT CARD SCRATCH REVEAL ----------------------- */

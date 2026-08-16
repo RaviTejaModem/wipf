@@ -450,8 +450,8 @@ body {
    2. GROOM & BRIDE REVEAL SECTIONS
    ========================================================================== */
 .groom, .bride {
-  padding-top: clamp(24px, 4vw, 40px);
-  padding-bottom: clamp(24px, 4vw, 40px);
+  padding-top: clamp(28px, 4.5vw, 44px);
+  padding-bottom: clamp(28px, 4.5vw, 44px);
 }
 
 .photo-wrap {
@@ -473,17 +473,24 @@ body {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 20%;
   display: block;
   opacity: 0;
-  transform: scale(1.06);
+  transform: scale(1.14);
   transition: transform 1.2s cubic-bezier(0.2, 0.9, 0.2, 1), opacity 0.8s ease;
+}
+
+#groomImg {
+  object-position: 45% 12%;
+}
+
+#brideImg {
+  object-position: 50% 12%;
 }
 
 .groom.visible .photo-wrap img,
 .bride.visible .photo-wrap img {
   opacity: 1;
-  transform: scale(1);
+  transform: scale(1.08);
 }
 
 .photo-label {
@@ -505,6 +512,7 @@ body {
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  z-index: 3;
 }
 
 .groom .name, .bride .name {
@@ -520,13 +528,13 @@ body {
    3. COUPLE SECTION
    ========================================================================== */
 .couple {
-  padding-top: clamp(28px, 4vw, 44px);
+  padding-top: clamp(28px, 4.5vw, 44px);
   padding-bottom: clamp(36px, 5vw, 55px);
 }
 
 .couple .couple-photo-wrap {
-  width: clamp(280px, 82vw, 460px);
-  height: clamp(200px, 56vw, 300px);
+  width: clamp(260px, 76vw, 380px);
+  height: clamp(340px, 92vw, 480px);
   margin: 0 auto;
   border-radius: 18px;
   overflow: hidden;
@@ -542,15 +550,16 @@ body {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 30%;
+  object-position: 51% 8%;
+  display: block;
   opacity: 0;
-  transform: scale(1.04);
-  transition: opacity 0.8s ease, transform 0.8s ease;
+  transform: scale(1.22);
+  transition: transform 1.2s cubic-bezier(0.2, 0.9, 0.2, 1), opacity 0.8s ease;
 }
 
 .couple.visible .couple-photo-wrap img {
   opacity: 1;
-  transform: scale(1);
+  transform: scale(1.14);
 }
 
 .couple .couple-names {
@@ -668,6 +677,28 @@ body {
   letter-spacing: 2px;
   color: var(--ivory);
   margin: 4px 0 8px;
+}
+
+/* Event Details Container (Positioned below the scratch card, revealed upon scratch completion) */
+.event-details {
+  position: relative;
+  width: 100%;
+  margin-top: 4px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(18px);
+  pointer-events: none;
+  transition: opacity 0.8s cubic-bezier(0.2, 0.9, 0.2, 1),
+              transform 0.8s cubic-bezier(0.2, 0.9, 0.2, 1),
+              visibility 0.8s ease;
+}
+
+.event-details.revealed,
+.event-card.revealed .event-details {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  pointer-events: auto;
 }
 
 /* Event Visual Container */

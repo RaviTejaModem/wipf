@@ -1054,6 +1054,7 @@
       const cover = visual.querySelector('.scratch-cover');
       const textWrapper = visual.querySelector('.scratch-text-wrapper');
       const img = visual.querySelector('.event-img');
+      const details = card.querySelector('.event-details');
       if (!canvas || !cover || !img) return;
 
       const ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -1187,7 +1188,7 @@
         }
       }
 
-      // Smooth auto-reveal when 70% scratched
+      // Smooth auto-reveal when scratch threshold is reached
       function triggerAutoReveal() {
         if (isRevealed) return;
         isRevealed = true;
@@ -1200,6 +1201,11 @@
         cover.style.opacity = '0';
         cover.style.transform = 'scale(1.02)';
         card.classList.add('revealed');
+
+        if (details) {
+          details.classList.remove('hidden');
+          details.classList.add('revealed');
+        }
 
         setTimeout(() => {
           cover.style.display = 'none';
@@ -1257,12 +1263,12 @@
 
         moveCounter++;
         // Check progress periodically
-        if (moveCounter % 6 === 0) {
+        if (moveCounter % 5 === 0) {
           const ratio = calculateScratchedPercentage();
           if (textWrapper) {
             textWrapper.style.opacity = Math.max(0, 1 - ratio * 2.2);
           }
-          if (ratio >= 0.70) {
+          if (ratio >= 0.55) {
             triggerAutoReveal();
           }
         }
@@ -1282,7 +1288,7 @@
         if (textWrapper) {
           textWrapper.style.opacity = Math.max(0, 1 - ratio * 2.2);
         }
-        if (ratio >= 0.70) {
+        if (ratio >= 0.55) {
           triggerAutoReveal();
         }
       }
